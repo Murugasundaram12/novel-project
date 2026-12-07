@@ -19,6 +19,8 @@ class CategoryPageController extends Controller
             ->firstOrFail();
         $posts = Post::visibleOnWebsite()
             ->with('user')
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->where('category_id', $category->id)
             ->orderByDesc('is_featured')
             ->orderByDesc('date_published')
@@ -48,6 +50,8 @@ class CategoryPageController extends Controller
             ->firstOrFail();
         $posts = Post::visibleOnWebsite()
             ->with('user')
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->where('category_id', $parent->id)
             ->where('subcategory_id', $subcategory->id)
             ->orderByDesc('is_featured')

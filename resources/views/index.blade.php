@@ -115,9 +115,11 @@
 
           <!-- Auth Buttons -->
           @auth
-            <a href="{{ route('dashboard') }}" class="action-btn btn-login" style="text-decoration: none; background: rgba(37, 99, 235, 0.3); border-color: #3b82f6; color: #93c5fd;" title="Admin Panel">
-              <i data-lucide="shield" style="width: 16px; height: 16px;"></i> <span>Admin Panel</span>
-            </a>
+            @if (checkUserPermission('admin_panel_access'))
+              <a href="{{ route('dashboard') }}" class="action-btn btn-login" style="text-decoration: none; background: rgba(37, 99, 235, 0.3); border-color: #3b82f6; color: #93c5fd;" title="Admin Panel">
+                <i data-lucide="shield" style="width: 16px; height: 16px;"></i> <span>Admin Panel</span>
+              </a>
+            @endif
             <a href="{{ route('logout') }}" class="action-btn btn-register" style="text-decoration: none; cursor: pointer;" title="Logout">
               <i data-lucide="log-out" style="width: 16px; height: 16px;"></i> <span>Logout</span>
             </a>
@@ -156,7 +158,9 @@
 
       <div style="display: flex; gap: 0.75rem; margin-top: auto;">
         @auth
-          <a href="{{ route('dashboard') }}" class="action-btn btn-login" style="flex: 1; text-align: center; text-decoration: none; justify-content: center; background: rgba(37, 99, 235, 0.3);"><i data-lucide="shield" style="width: 16px; height: 16px;"></i> Admin Panel</a>
+          @if (checkUserPermission('admin_panel_access'))
+            <a href="{{ route('dashboard') }}" class="action-btn btn-login" style="flex: 1; text-align: center; text-decoration: none; justify-content: center; background: rgba(37, 99, 235, 0.3);"><i data-lucide="shield" style="width: 16px; height: 16px;"></i> Admin Panel</a>
+          @endif
           <a href="{{ route('logout') }}" class="action-btn btn-register" style="flex: 1; text-align: center; text-decoration: none; justify-content: center;"><i data-lucide="log-out" style="width: 16px; height: 16px;"></i> Logout</a>
         @else
           <a href="{{ route('login') }}" class="action-btn btn-login" style="flex: 1; text-align: center; text-decoration: none; justify-content: center;"><i data-lucide="log-in" style="width: 16px; height: 16px;"></i> Login</a>

@@ -66,7 +66,8 @@ class CategorySystemTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertStatus(200);
-        $response->assertSee('header-theme-btn', false);
+        $response->assertDontSee('header-theme-btn', false);
+        $response->assertSee('floating-theme-btn', false);
         $response->assertSee('header-lang-btn', false);
         $response->assertSee('main-search-input', false);
         $response->assertSee('Login');
@@ -149,7 +150,8 @@ class CategorySystemTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee($parent->name);
         $response->assertSee(route('frontend.subcategory', [$parent->name_slug, $subcategory->name_slug]), false);
-        $response->assertSee('header-theme-btn', false);
+        $response->assertDontSee('header-theme-btn', false);
+        $response->assertSee('floating-theme-btn', false);
         $response->assertSee('header-lang-btn', false);
         $response->assertSee('main-search-input', false);
         $response->assertSee('floating-theme-popover', false);

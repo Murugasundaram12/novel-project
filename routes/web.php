@@ -8,13 +8,17 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\CategoryPageController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
+use App\Http\Controllers\Admin\RatingReviewController as AdminRatingReviewController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\FollowController;
+use App\Http\Controllers\NovelRatingController;
 use App\Http\Controllers\PostPageController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\AuthorProfileController;
 use App\Http\Controllers\Admin\NavigationController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\SearchController;
 
 // Tamil Novels Frontend Website
 Route::get('/', [HomePageController::class, 'index'])->name('home');
@@ -119,6 +123,16 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/comments/{id}/approve', [AdminCommentController::class, 'approve'])->name('admin.comments.approve');
     Route::delete('/admin/comments/{id}', [AdminCommentController::class, 'destroy'])->name('admin.comments.destroy');
 
+    // --- RATING REVIEWS MODERATION MODULE ---
+    Route::middleware(['permission:manage_comments'])->group(function () {
+        Route::get('/admin/rating-reviews', [AdminRatingReviewController::class, 'index'])->name('admin.ratings.index');
+        Route::post('/admin/rating-reviews/bulk-approve', [AdminRatingReviewController::class, 'bulkApprove'])->name('admin.ratings.bulk_approve');
+        Route::post('/admin/rating-reviews/{id}/approve', [AdminRatingReviewController::class, 'approve'])->name('admin.ratings.approve');
+        Route::post('/admin/rating-reviews/{id}/reject', [AdminRatingReviewController::class, 'reject'])->name('admin.ratings.reject');
+        Route::delete('/admin/rating-reviews/{id}/review-text', [AdminRatingReviewController::class, 'destroyReviewText'])->name('admin.ratings.destroy_review_text');
+        Route::delete('/admin/rating-reviews/{id}', [AdminRatingReviewController::class, 'destroy'])->name('admin.ratings.destroy');
+    });
+
     // Calendar
     Route::get('/calendar', function () {
         return view('pages.calender', ['title' => 'Calendar']);
@@ -207,8 +221,20 @@ Route::middleware(['auth', 'admin'])->group(function () {
 });
 
 // Frontend Comments & Reactions Submission
-Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
+Route::post('/comments', [CommentController::class, 'store'])
+    ->middleware(['auth', 'active'])
+    ->name('comments.store');
+Route::post('/posts/{post}/rating', [NovelRatingController::class, 'store'])
+    ->middleware(['auth', 'active'])
+    ->name('posts.rating.store');
 Route::post('/save-reaction', [PostPageController::class, 'saveReaction'])->name('reaction.save');
+
+// Author Follow System
+Route::get('/authors/{user}/follow-status', [FollowController::class, 'status'])->name('authors.follow.status');
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::post('/authors/{user}/follow', [FollowController::class, 'follow'])->name('authors.follow');
+    Route::delete('/authors/{user}/follow', [FollowController::class, 'unfollow'])->name('authors.unfollow');
+});
 
 // Frontend Single Post
 Route::get('/post/{slug}', [PostPageController::class, 'show'])->name('frontend.post.show');
@@ -217,7 +243,8 @@ Route::get('/post/{slug}', [PostPageController::class, 'show'])->name('frontend.
 Route::get('/profile/{username}', [AuthorProfileController::class, 'show'])->name('frontend.author.profile');
 Route::get('/author/{username}', [AuthorProfileController::class, 'show'])->name('frontend.author.profile.alt');
 
-// Frontend Static Pages
+// Frontend Static Pages & Search
+Route::get('/search', [SearchController::class, 'index'])->name('frontend.search');
 Route::get('/page/{slug}', [PageController::class, 'show'])->name('frontend.page.show');
 
 // --- Dynamic Frontend Category Pages (Section 5.3) ---

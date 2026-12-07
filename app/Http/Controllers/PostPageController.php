@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\GeneralSetting;
 use App\Models\Post;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class PostPageController extends Controller
 {
@@ -64,6 +65,8 @@ class PostPageController extends Controller
             ->where('id', '!=', $post->id)
             ->when($post->category_id, fn($q) => $q->where('category_id', $post->category_id))
             ->with(['category', 'user'])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->latest('id')
             ->take(6)
             ->get();
@@ -73,11 +76,21 @@ class PostPageController extends Controller
                 ->where('id', '!=', $post->id)
                 ->whereNotIn('id', $relatedPosts->pluck('id'))
                 ->with(['category', 'user'])
+                ->withAvg('ratings', 'rating')
+                ->withCount('ratings')
                 ->latest('id')
                 ->take(6 - $relatedPosts->count())
                 ->get();
             $relatedPosts = $relatedPosts->merge($morePosts);
         }
+
+        $ratingSummary = $post->getRatingSummary();
+        $currentUserRating = Auth::check()
+            ? $post->ratings()->where('user_id', Auth::id())->first()
+            : null;
+        $approvedReviews = $post->approvedReviews()
+            ->with('user')
+            ->paginate(10, ['*'], 'reviews_page');
 
         return view('frontend.post.show', [
             'post' => $post,
@@ -86,6 +99,9 @@ class PostPageController extends Controller
             'reaction' => $reaction,
             'userReaction' => $userReaction,
             'relatedPosts' => $relatedPosts,
+            'ratingSummary' => $ratingSummary,
+            'currentUserRating' => $currentUserRating,
+            'approvedReviews' => $approvedReviews,
             'settings' => $settings,
             'title' => $post->title . ' - Suja Chandran Novels',
         ]);

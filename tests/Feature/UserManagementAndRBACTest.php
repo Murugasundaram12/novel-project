@@ -536,5 +536,42 @@ class UserManagementAndRBACTest extends TestCase
         $collidingUser->refresh();
         $this->assertEquals('sujachandran-1', $collidingUser->slug);
     }
+
+    /**
+     * Scenario 16: Frontend Admin Panel link visibility respects admin_panel_access permission and backend denies unauthorized users.
+     */
+    public function test_admin_panel_button_visibility_respects_admin_panel_access_permission(): void
+    {
+        // Guest: hidden on frontend, redirected from /admin
+        $guestHome = $this->get('/');
+        $guestHome->assertStatus(200);
+        $guestHome->assertDontSee('Admin Panel');
+        $this->get('/admin')->assertRedirect(route('login'));
+
+        // User (role=user, admin_panel_access=0): hidden on frontend, 403 on /admin
+        $userHome = $this->actingAs($this->reader)->get('/');
+        $userHome->assertStatus(200);
+        $userHome->assertDontSee('Admin Panel');
+        $userHome->assertSee('Logout');
+        $this->actingAs($this->reader)->get('/admin')->assertStatus(403);
+
+        // Author (admin_panel_access=1): visible on frontend, 200 on /admin
+        $authorHome = $this->actingAs($this->author1)->get('/');
+        $authorHome->assertStatus(200);
+        $authorHome->assertSee('Admin Panel');
+        $this->actingAs($this->author1)->get('/admin')->assertStatus(200);
+
+        // Moderator (admin_panel_access=1): visible on frontend, 200 on /admin
+        $modHome = $this->actingAs($this->moderator)->get('/');
+        $modHome->assertStatus(200);
+        $modHome->assertSee('Admin Panel');
+        $this->actingAs($this->moderator)->get('/admin')->assertStatus(200);
+
+        // Admin (admin_panel_access=1): visible on frontend, 200 on /admin
+        $adminHome = $this->actingAs($this->admin)->get('/');
+        $adminHome->assertStatus(200);
+        $adminHome->assertSee('Admin Panel');
+        $this->actingAs($this->admin)->get('/admin')->assertStatus(200);
+    }
 }
 

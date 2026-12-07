@@ -222,7 +222,7 @@ class PostAndCommentSystemTest extends TestCase
         ]);
     }
 
-    public function test_guest_comment_submission_is_pending_when_approval_enabled()
+    public function test_active_user_comment_submission_is_pending_when_approval_enabled()
     {
         $post = Post::create([
             'title' => 'Sample Test Post',
@@ -233,11 +233,22 @@ class PostAndCommentSystemTest extends TestCase
             'status' => 1,
         ]);
 
-        // Submit comment as guest
-        $response = $this->postJson(route('comments.store'), [
+        // Guest is blocked
+        $this->postJson(route('comments.store'), [
             'post_id' => $post->id,
+            'comment' => 'Guest blocked',
+        ])->assertStatus(401);
+
+        // Submit comment as active reader
+        $reader = User::factory()->create([
             'name' => 'குமார்',
             'email' => 'kumar@example.com',
+            'role' => User::ROLE_USER,
+            'status' => User::STATUS_ACTIVE,
+        ]);
+
+        $response = $this->actingAs($reader)->postJson(route('comments.store'), [
+            'post_id' => $post->id,
             'comment' => 'அருமையான பதிவு!',
         ]);
 
@@ -245,6 +256,7 @@ class PostAndCommentSystemTest extends TestCase
         $response->assertJson(['success' => true, 'status' => 0]);
         $this->assertDatabaseHas('comments', [
             'post_id' => $post->id,
+            'user_id' => $reader->id,
             'name' => 'குமார்',
             'status' => 0, // Pending
         ]);
@@ -328,7 +340,8 @@ class PostAndCommentSystemTest extends TestCase
         $response->assertSee($post->title);
         $response->assertSee('ஆடிப் பெருக்கு விழா');
         $response->assertSee('main-search-input')
-            ->assertSee('header-theme-btn')
+            ->assertDontSee('header-theme-btn')
+            ->assertSee('floating-theme-btn')
             ->assertSee('header-lang-btn')
             ->assertSee('Login')
             ->assertSee('Register')

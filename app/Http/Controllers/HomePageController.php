@@ -11,6 +11,8 @@ class HomePageController extends Controller
     {
         $posts = Post::visibleOnWebsite()
             ->with(['category', 'user'])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->orderByDesc('is_featured')
             ->orderByDesc('date_published')
             ->orderByDesc('id')
@@ -30,6 +32,8 @@ class HomePageController extends Controller
                 'author' => $post->user?->name ?? 'Admin',
                 'format' => strtoupper(str_replace('_', ' ', $post->post_type)),
                 'featured' => $post->is_featured,
+                'rating_avg' => $post->ratings_count > 0 ? number_format((float) $post->ratings_avg_rating, 1) : '0.0',
+                'rating_count' => (int) ($post->ratings_count ?? 0),
             ]),
         ]);
     }

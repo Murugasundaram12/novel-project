@@ -11,6 +11,12 @@ class LocaleController extends Controller
      * Supported locales with their metadata.
      */
     public const SUPPORTED_LOCALES = [
+        "ta" => [
+            "name" => "Tamil",
+            "native" => "தமிழ்",
+            "flag" => "in",
+            "dir" => "ltr",
+        ],
         "en" => [
             "name" => "English",
             "native" => "English (US)",

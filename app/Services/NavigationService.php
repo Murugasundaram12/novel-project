@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\GeneralSetting;
 use App\Models\Page;
+use App\Models\Post;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,6 +32,19 @@ class NavigationService
      */
     public function getMenuLinks(int $langId = 1, bool $onlyVisible = false): Collection
     {
+        // Determine effective category language ID (fall back to lang_id = 1 if active locale has no categories)
+        $categoryLangId = $langId;
+        if ($categoryLangId !== 1) {
+            $hasLocaleCategories = DB::table('categories')
+                ->where('lang_id', $langId)
+                ->when($onlyVisible, fn ($q) => $q->where('show_on_menu', 1))
+                ->exists();
+
+            if (!$hasLocaleCategories) {
+                $categoryLangId = 1;
+            }
+        }
+
         // 1. Fetch Categories and Subcategories
         $categoriesQuery = DB::table('categories')
             ->select([
@@ -46,7 +60,7 @@ class NavigationService
                 DB::raw("'category' as item_parent_type"),
                 'show_on_menu as item_visibility',
             ])
-            ->where('lang_id', $langId);
+            ->where('lang_id', $categoryLangId);
 
         if ($onlyVisible) {
             $categoriesQuery->where('show_on_menu', 1);
@@ -78,7 +92,7 @@ class NavigationService
         $items = $categoriesQuery->unionAll($pagesQuery)->get();
 
         // 4. Map and enrich each item with URL and clean properties
-        $categoriesSlugMap = DB::table('categories')->where('lang_id', $langId)->pluck('name_slug', 'id');
+        $categoriesSlugMap = DB::table('categories')->where('lang_id', $categoryLangId)->pluck('name_slug', 'id');
 
         $mapped = $items->map(function ($item) use ($categoriesSlugMap) {
             $item->item_id = (int) $item->item_id;
@@ -122,13 +136,19 @@ class NavigationService
      * @param int $parentId
      * @return Collection
      */
-    public function buildMenuTree(Collection $items, int $parentId = 0): Collection
+    public function buildMenuTree(Collection $items, int $parentId = 0, ?string $parentType = null): Collection
     {
         $branch = collect();
 
         foreach ($items as $item) {
-            if ($item->item_parent_id === $parentId) {
-                $children = $this->buildMenuTree($items, $item->item_id);
+            $matchesParent = ($item->item_parent_id === $parentId)
+                && ($parentId === 0 || $parentType === null || $item->item_parent_type === $parentType);
+
+            if ($matchesParent) {
+                $childParentType = in_array($item->item_type, ['category', 'subcategory'], true)
+                    ? 'category'
+                    : 'page';
+                $children = $this->buildMenuTree($items, $item->item_id, $childParentType);
                 $item->children = $children;
                 $branch->push($item);
             }
@@ -285,6 +305,58 @@ class NavigationService
 
         // Allow any top-level item (parent_id == 0) to be a parent
         return $all->where('item_parent_id', 0)->values();
+    }
+
+    /**
+     * Batch-load latest visible posts for all category menu items (and their subcategories)
+     * to power single-category and multi-category megamenus without N+1 queries.
+     */
+    public function attachMegamenuPosts(Collection $menuTree, int $perTabLimit = 4): Collection
+    {
+        $categoryIds = $menuTree
+            ->where('item_type', 'category')
+            ->pluck('item_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($categoryIds->isEmpty()) {
+            return $menuTree;
+        }
+
+        $postsByCategory = Post::visibleOnWebsite()
+            ->whereIn('category_id', $categoryIds)
+            ->with(['user', 'category'])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
+            ->orderByDesc('date_published')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('category_id');
+
+        foreach ($menuTree as $item) {
+            if ($item->item_type !== 'category') {
+                continue;
+            }
+
+            $catPosts = $postsByCategory->get($item->item_id, collect());
+            $item->megamenu_all_posts = $catPosts->take($perTabLimit)->values();
+
+            $subPosts = [];
+            if (isset($item->children) && $item->children->isNotEmpty()) {
+                foreach ($item->children as $child) {
+                    if ($child->item_type === 'subcategory') {
+                        $subPosts[$child->item_id] = $catPosts
+                            ->where('subcategory_id', $child->item_id)
+                            ->take($perTabLimit)
+                            ->values();
+                    }
+                }
+            }
+            $item->megamenu_sub_posts = $subPosts;
+        }
+
+        return $menuTree;
     }
 }
 

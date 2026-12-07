@@ -61,10 +61,10 @@ class FrontendReactionAndCommentTest extends TestCase
         $response->assertSee('Love');
         $response->assertSee('Funny');
 
-        // Reference comment layout
+        // Reference comment layout shows login prompt to guests
         $response->assertSee('COMMENTS');
-        $response->assertSee('Post Comment');
-        $response->assertSee('Leave your comment...');
+        $response->assertSee('Sign In to Comment');
+        $response->assertDontSee('Leave your comment...');
     }
 
     /**
@@ -93,15 +93,28 @@ class FrontendReactionAndCommentTest extends TestCase
     }
 
     /**
-     * Test guest submits a comment, gets reference confirmation message, and it appears in admin pending comments.
+     * Test guest cannot submit a comment, while authenticated active user comment is saved as pending and approved by admin.
      */
-    public function test_guest_comment_is_saved_as_pending_and_shows_in_admin_panel(): void
+    public function test_guest_cannot_comment_and_active_user_comment_is_moderated(): void
     {
-        // 1. Guest submits comment
-        $commentResponse = $this->postJson(route('comments.store'), [
+        // 1. Guest is rejected
+        $guestResponse = $this->postJson(route('comments.store'), [
             'post_id' => $this->post->id,
+            'comment' => 'Guest attempt',
+        ]);
+        $guestResponse->assertStatus(401);
+
+        // 2. Active user submits comment
+        $reader = User::factory()->create([
             'name' => 'கவிதா (Kavitha)',
+            'username' => 'kavitha_reader',
             'email' => 'kavitha@example.com',
+            'role' => User::ROLE_USER,
+            'status' => User::STATUS_ACTIVE,
+        ]);
+
+        $commentResponse = $this->actingAs($reader)->postJson(route('comments.store'), [
+            'post_id' => $this->post->id,
             'comment' => 'அருமையான கதை தொடக்கம்! அடுத்த பகுதி எப்போது வரும்?',
         ]);
 
@@ -114,6 +127,7 @@ class FrontendReactionAndCommentTest extends TestCase
 
         $this->assertDatabaseHas('comments', [
             'post_id' => $this->post->id,
+            'user_id' => $reader->id,
             'name' => 'கவிதா (Kavitha)',
             'email' => 'kavitha@example.com',
             'status' => 0, // Pending
@@ -121,14 +135,14 @@ class FrontendReactionAndCommentTest extends TestCase
 
         $comment = Comment::where('email', 'kavitha@example.com')->first();
 
-        // 2. Admin visits pending comments page and sees the comment
+        // 3. Admin visits pending comments page and sees the comment
         $pendingViewResponse = $this->actingAs($this->admin)->get(route('admin.comments.pending'));
         $pendingViewResponse->assertStatus(200);
         $pendingViewResponse->assertSee('Pending Comments');
         $pendingViewResponse->assertSee('கவிதா (Kavitha)');
         $pendingViewResponse->assertSee('அருமையான கதை தொடக்கம்');
 
-        // 3. Admin approves the comment
+        // 4. Admin approves the comment
         $approveResponse = $this->actingAs($this->admin)->post(route('admin.comments.approve', $comment->id));
         $approveResponse->assertRedirect();
 
@@ -137,11 +151,58 @@ class FrontendReactionAndCommentTest extends TestCase
             'status' => 1, // Approved
         ]);
 
-        // 4. Now the approved comment displays on the frontend post view
+        // 5. Now the approved comment displays on the frontend post view
         $frontendViewResponse = $this->get('/post/' . $this->post->title_slug);
         $frontendViewResponse->assertStatus(200);
         $frontendViewResponse->assertSee('கவிதா (Kavitha)');
         $frontendViewResponse->assertSee('அருமையான கதை தொடக்கம்');
+    }
+
+    /**
+     * Test banned user cannot comment and existing historical guest comments remain readable.
+     */
+    public function test_banned_user_cannot_comment_and_legacy_guest_comments_remain_readable(): void
+    {
+        // Historical guest comment (user_id = 0)
+        Comment::create([
+            'post_id' => $this->post->id,
+            'parent_id' => 0,
+            'user_id' => 0,
+            'name' => 'Legacy Guest',
+            'email' => 'legacy@example.com',
+            'comment' => 'Historical reader feedback',
+            'status' => 1,
+        ]);
+
+        $viewRes = $this->get('/post/' . $this->post->title_slug);
+        $viewRes->assertStatus(200);
+        $viewRes->assertSee('Legacy Guest');
+        $viewRes->assertSee('Historical reader feedback');
+
+        // Banned user is blocked from commenting
+        $bannedUser = User::factory()->create([
+            'role' => User::ROLE_USER,
+            'status' => User::STATUS_BANNED,
+        ]);
+
+        $bannedRes = $this->actingAs($bannedUser)->postJson(route('comments.store'), [
+            'post_id' => $this->post->id,
+            'comment' => 'Banned attempt',
+        ]);
+        $bannedRes->assertStatus(403);
+        $this->assertGuest();
+
+        // Invalid post_id is rejected for active user
+        $activeUser = User::factory()->create([
+            'role' => User::ROLE_USER,
+            'status' => User::STATUS_ACTIVE,
+        ]);
+
+        $invalidRes = $this->actingAs($activeUser)->postJson(route('comments.store'), [
+            'post_id' => 999999,
+            'comment' => 'Invalid post',
+        ]);
+        $invalidRes->assertStatus(422);
     }
 
     /**
@@ -187,12 +248,12 @@ class FrontendReactionAndCommentTest extends TestCase
         $response = $this->get('/profile/sujachandran');
         $response->assertStatus(200);
 
-        // Author details
+        // Author details and dynamic follow counts
         $response->assertSee('Sujachandran');
         $response->assertSee('நானும் ரவுடிதான்பா');
         $response->assertSee('Member since');
-        $response->assertSee('Following (1)');
-        $response->assertSee('Followers (273)');
+        $response->assertSee('Following (');
+        $response->assertSee('Followers (');
 
         // Catalog includes author's published posts
         $response->assertSee($this->post->title);

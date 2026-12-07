@@ -11,8 +11,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     body {
-      background-color: #f3f4f6;
-      color: #1f2937;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
       font-family: 'Outfit', 'Noto Sans Tamil', sans-serif;
       margin: 0;
       padding: 0;
@@ -30,27 +30,29 @@
       align-items: center;
       gap: 0.5rem;
       font-size: 0.85rem;
-      color: #6b7280;
+      color: var(--text-muted);
       margin-bottom: 1.25rem;
     }
     .profile-breadcrumb a {
-      color: #6b7280;
+      color: var(--text-muted);
       text-decoration: none;
       transition: color 0.15s;
     }
     .profile-breadcrumb a:hover {
-      color: #e91e63;
+      color: var(--primary-light);
     }
     .profile-breadcrumb span {
-      color: #9ca3af;
+      color: var(--text-dim);
     }
 
-    /* Author Profile Card (matching Image 3) */
+    /* Author Profile Card */
     .author-card-header {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--glass-shadow);
       padding: 1.75rem 2rem;
       margin-bottom: 1.75rem;
       display: flex;
@@ -92,7 +94,7 @@
     .author-name-title {
       font-size: 1.6rem;
       font-weight: 700;
-      color: #111827;
+      color: var(--text-main);
       margin: 0;
     }
     .status-badge {
@@ -111,7 +113,7 @@
     }
     .author-bio-line {
       font-size: 0.95rem;
-      color: #4b5563;
+      color: var(--text-muted);
       margin: 0.3rem 0 1rem;
       font-weight: 500;
     }
@@ -120,7 +122,7 @@
       align-items: center;
       gap: 1.5rem;
       font-size: 0.82rem;
-      color: #6b7280;
+      color: var(--text-muted);
       flex-wrap: wrap;
     }
     .author-meta-item {
@@ -144,17 +146,19 @@
 
     /* Left Sidebar Cards */
     .sidebar-panel-card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       padding: 1.25rem;
       margin-bottom: 1.25rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      box-shadow: var(--glass-shadow);
     }
     .sidebar-panel-title {
       font-size: 0.9rem;
       font-weight: 700;
-      color: #374151;
+      color: var(--text-main);
       margin-bottom: 1rem;
     }
     .followers-grid {
@@ -164,13 +168,19 @@
     }
     .follower-box {
       aspect-ratio: 1;
-      background: #e5e7eb;
-      border-radius: 4px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 8px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #9ca3af;
+      color: var(--text-muted);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .follower-box:hover {
+      border-color: var(--primary-light);
+      transform: scale(1.04);
     }
     .follower-box img {
       width: 100%;
@@ -178,7 +188,7 @@
       object-fit: cover;
     }
 
-    /* Right Grid: Novel Cards (matching Image 3) */
+    /* Right Grid: Novel Cards */
     .author-posts-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -191,20 +201,24 @@
     }
 
     .author-post-card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       overflow: hidden;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      box-shadow: var(--glass-shadow);
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s, box-shadow 0.2s;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
       text-decoration: none;
       color: inherit;
     }
     .author-post-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      background: var(--bg-card-hover);
+      border-color: var(--border-glow);
+      box-shadow: var(--neon-shadow);
     }
     .author-post-thumb-wrap {
       position: relative;
@@ -242,7 +256,7 @@
     .author-post-title {
       font-size: 1.05rem;
       font-weight: 700;
-      color: #111827;
+      color: var(--text-main);
       margin-bottom: 0.5rem;
       line-height: 1.35;
       display: -webkit-box;
@@ -255,7 +269,7 @@
       align-items: center;
       gap: 12px;
       font-size: 0.75rem;
-      color: #6b7280;
+      color: var(--text-muted);
       margin-bottom: 0.65rem;
       flex-wrap: wrap;
     }
@@ -266,7 +280,7 @@
     }
     .author-post-summary {
       font-size: 0.85rem;
-      color: #4b5563;
+      color: var(--text-muted);
       line-height: 1.5;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -280,6 +294,64 @@
       margin-top: 2rem;
       display: flex;
       justify-content: center;
+    }
+    .follow-toast-container {
+      position: fixed;
+      top: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      width: min(92vw, 420px);
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .follow-toast-container {
+        top: 85px;
+        width: calc(100vw - 1.5rem);
+      }
+    }
+
+    .follow-toast {
+      pointer-events: auto;
+      width: 100%;
+      padding: 0.85rem 1.15rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .follow-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .follow-toast-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 0 2px;
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+
+    .follow-toast-close:hover {
+      opacity: 1;
     }
   </style>
 </head>
@@ -301,11 +373,28 @@
       </div>
       <div class="author-header-info">
         <div class="author-header-top">
-          <h1 class="author-name-title">{{ $author->author_name }}</h1>
-          <span class="status-badge">
-            <span class="status-dot"></span>
-            Last seen Just Now
-          </span>
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <h1 class="author-name-title">{{ $author->author_name }}</h1>
+            <span class="status-badge">
+              <span class="status-dot"></span>
+              Last seen Just Now
+            </span>
+          </div>
+
+          @if ($canFollow ?? false)
+            <button
+              type="button"
+              id="follow-toggle-btn"
+              onclick="toggleAuthorFollow(this)"
+              data-follow-url="{{ route('authors.follow', $author->id) }}"
+              data-unfollow-url="{{ route('authors.unfollow', $author->id) }}"
+              data-following="{{ ($isFollowing ?? false) ? '1' : '0' }}"
+              style="display: inline-flex; align-items: center; gap: 6px; padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s; border: 1px solid {{ ($isFollowing ?? false) ? 'var(--border-glass)' : 'var(--primary)' }}; background: {{ ($isFollowing ?? false) ? 'var(--bg-glass)' : 'var(--primary)' }}; color: {{ ($isFollowing ?? false) ? 'var(--text-main)' : '#ffffff' }};"
+            >
+              <i id="follow-btn-icon" data-lucide="{{ ($isFollowing ?? false) ? 'user-check' : 'user-plus' }}" style="width: 15px; height: 15px;"></i>
+              <span id="follow-btn-text">{{ ($isFollowing ?? false) ? 'Following' : 'Follow' }}</span>
+            </button>
+          @endif
         </div>
         <p class="author-bio-line">{{ $author->bio_text }}</p>
         <div class="author-meta-row">
@@ -345,21 +434,51 @@
       <aside class="profile-sidebar">
         <!-- Following -->
         <div class="sidebar-panel-card">
-          <div class="sidebar-panel-title">Following (1)</div>
-          <div style="width: 42px; height: 42px; border-radius: 4px; background: #e5e7eb; display: flex; align-items: center; justify-content: center; color: #9ca3af;">
-            <i data-lucide="user" style="width: 22px; height: 22px;"></i>
-          </div>
+          <div class="sidebar-panel-title">Following (<span id="following-count">{{ $followingCount ?? 0 }}</span>)</div>
+          @if (isset($followingList) && $followingList->isNotEmpty())
+            <div class="followers-grid">
+              @foreach ($followingList as $followedAuthor)
+                @php
+                  $followedParam = $followedAuthor->slug ?: ($followedAuthor->username ?: $followedAuthor->id);
+                  $followedLabel = $followedAuthor->name ?: ($followedAuthor->username ?: 'Reader');
+                @endphp
+                @if ($followedParam)
+                  <a href="{{ route('frontend.author.profile', $followedParam) }}" class="follower-box" title="{{ $followedLabel }}">
+                    <img src="{{ $followedAuthor->avatar_url }}" alt="{{ $followedLabel }}">
+                  </a>
+                @else
+                  <div class="follower-box" title="{{ $followedLabel }}">
+                    <img src="{{ $followedAuthor->avatar_url }}" alt="{{ $followedLabel }}">
+                  </div>
+                @endif
+              @endforeach
+            </div>
+          @else
+            <div style="font-size: 0.82rem; color: #9ca3af;">Not following anyone yet.</div>
+          @endif
         </div>
 
         <!-- Followers -->
         <div class="sidebar-panel-card">
-          <div class="sidebar-panel-title">Followers (273)</div>
-          <div class="followers-grid">
-            @for ($i = 0; $i < 25; $i++)
-              <div class="follower-box">
-                <i data-lucide="user" style="width: 16px; height: 16px;"></i>
-              </div>
-            @endfor
+          <div class="sidebar-panel-title">Followers (<span id="followers-count">{{ $followersCount ?? 0 }}</span>)</div>
+          <div class="followers-grid" id="followers-grid">
+            @forelse ($followersList ?? collect() as $followerUser)
+              @php
+                $followerParam = $followerUser->slug ?: ($followerUser->username ?: $followerUser->id);
+                $followerLabel = $followerUser->name ?: ($followerUser->username ?: 'Reader');
+              @endphp
+              @if ($followerParam)
+                <a href="{{ route('frontend.author.profile', $followerParam) }}" class="follower-box" title="{{ $followerLabel }}">
+                  <img src="{{ $followerUser->avatar_url }}" alt="{{ $followerLabel }}">
+                </a>
+              @else
+                <div class="follower-box" title="{{ $followerLabel }}">
+                  <img src="{{ $followerUser->avatar_url }}" alt="{{ $followerLabel }}">
+                </div>
+              @endif
+            @empty
+              <div style="grid-column: 1 / -1; font-size: 0.82rem; color: #9ca3af;">No followers yet.</div>
+            @endforelse
           </div>
         </div>
       </aside>
@@ -382,6 +501,8 @@
                     <div class="author-post-meta">
                       <span>{{ $author->author_name }}</span>
                       <span>•</span>
+                      <span style="color: #f59e0b; font-weight: 700;">★ {{ $p->ratings_count > 0 ? number_format((float) $p->ratings_avg_rating, 1) : '0.0' }} ({{ (int) ($p->ratings_count ?? 0) }})</span>
+                      <span>•</span>
                       <span>{{ $p->created_at->format('M d, Y') }}</span>
                       <span>•</span>
                       <span><i data-lucide="message-square" style="width: 12px; height: 12px;"></i> {{ $p->comments_count ?? $p->approvedComments()->count() }}</span>
@@ -401,9 +522,9 @@
             {{ $posts->links() }}
           </div>
         @else
-          <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 3rem; text-align: center; color: #6b7280;">
-            <i data-lucide="book-open" style="width: 48px; height: 48px; margin: 0 auto 1rem; color: #9ca3af;"></i>
-            <h3 style="font-size: 1.1rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">No posts published yet</h3>
+          <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 14px; padding: 3rem; text-align: center; color: var(--text-muted); box-shadow: var(--glass-shadow);">
+            <i data-lucide="book-open" style="width: 48px; height: 48px; margin: 0 auto 1rem; color: var(--text-dim);"></i>
+            <h3 style="font-size: 1.1rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.5rem;">No posts published yet</h3>
             <p style="margin: 0; font-size: 0.9rem;">Check back soon for stories by this author.</p>
           </div>
         @endif
@@ -411,9 +532,146 @@
     </div>
   </div>
 
+  <div id="follow-toast-container" class="follow-toast-container" aria-live="polite"></div>
+
   <script src="{{ asset('app.js') }}"></script>
   <script>
     lucide.createIcons();
+
+    function dismissFollowToast(toastEl) {
+      if (!toastEl || toastEl.dataset.dismissing === '1') return;
+      toastEl.dataset.dismissing = '1';
+      toastEl.classList.remove('show');
+      setTimeout(() => {
+        if (toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
+      }, 260);
+    }
+
+    function showFollowToast(message, isError = false) {
+      const container = document.getElementById('follow-toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'follow-toast';
+      toast.setAttribute('role', 'alert');
+      toast.style.background = isError ? '#fef2f2' : '#f0fdf4';
+      toast.style.color = isError ? '#991b1b' : '#166534';
+      toast.style.border = isError ? '1px solid #fecaca' : '1px solid #bbf7d0';
+
+      const msgSpan = document.createElement('span');
+      msgSpan.innerText = message;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'follow-toast-close';
+      closeBtn.setAttribute('aria-label', 'Dismiss notification');
+      closeBtn.innerHTML = '&times;';
+      closeBtn.addEventListener('click', () => dismissFollowToast(toast));
+
+      toast.appendChild(msgSpan);
+      toast.appendChild(closeBtn);
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.add('show');
+      });
+
+      setTimeout(() => {
+        dismissFollowToast(toast);
+      }, 3000);
+    }
+
+    function toggleAuthorFollow(btn) {
+      const isFollowing = btn.dataset.following === '1';
+      const url = isFollowing ? btn.dataset.unfollowUrl : btn.dataset.followUrl;
+      const method = isFollowing ? 'DELETE' : 'POST';
+
+      btn.disabled = true;
+
+      fetch(url, {
+        method: method,
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        }
+      })
+      .then(async res => {
+        let data = {};
+        try {
+          data = await res.json();
+        } catch (e) {
+          data = {};
+        }
+
+        if (res.status === 401) {
+          throw new Error('Please login to follow this author.');
+        }
+
+        if (res.status === 403) {
+          throw new Error('Your account is inactive. You cannot follow authors.');
+        }
+
+        if (!res.ok) {
+          throw new Error(data.message || 'Could not update follow status.');
+        }
+
+        return data;
+      })
+      .then(data => {
+        const nowFollowing = !!data.following;
+        btn.dataset.following = nowFollowing ? '1' : '0';
+        btn.style.background = nowFollowing ? 'var(--bg-glass)' : 'var(--primary)';
+        btn.style.color = nowFollowing ? 'var(--text-main)' : '#ffffff';
+        btn.style.borderColor = nowFollowing ? 'var(--border-glass)' : 'var(--primary)';
+
+        const textEl = document.getElementById('follow-btn-text');
+        if (textEl) textEl.innerText = nowFollowing ? 'Following' : 'Follow';
+
+        const iconEl = document.getElementById('follow-btn-icon');
+        if (iconEl) {
+          iconEl.setAttribute('data-lucide', nowFollowing ? 'user-check' : 'user-plus');
+          lucide.createIcons();
+        }
+
+        const followersCountEl = document.getElementById('followers-count');
+        if (followersCountEl && typeof data.followers_count !== 'undefined') {
+          followersCountEl.innerText = data.followers_count;
+        }
+
+        const followersGrid = document.getElementById('followers-grid');
+        if (followersGrid && Array.isArray(data.followers)) {
+          if (data.followers.length === 0) {
+            followersGrid.innerHTML = '<div style="grid-column: 1 / -1; font-size: 0.82rem; color: #9ca3af;">No followers yet.</div>';
+          } else {
+            followersGrid.innerHTML = '';
+            data.followers.forEach(f => {
+              const box = f.profile_url ? document.createElement('a') : document.createElement('div');
+              if (f.profile_url) {
+                box.href = f.profile_url;
+              }
+              box.className = 'follower-box';
+              box.title = f.name || 'Reader';
+              const img = document.createElement('img');
+              img.src = f.avatar_url;
+              img.alt = f.name || 'Reader';
+              box.appendChild(img);
+              followersGrid.appendChild(box);
+            });
+          }
+        }
+
+        if (data.message) {
+          showFollowToast(data.message, false);
+        }
+      })
+      .catch(err => {
+        showFollowToast(err.message || 'Could not update follow status.', true);
+      })
+      .finally(() => {
+        btn.disabled = false;
+      });
+    }
   </script>
 </body>
 </html>

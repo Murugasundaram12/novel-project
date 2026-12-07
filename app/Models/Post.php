@@ -134,6 +134,52 @@ class Post extends Model
         return $this->hasOne(Reaction::class, 'post_id');
     }
 
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(NovelRating::class, 'post_id');
+    }
+
+    public function approvedReviews(): HasMany
+    {
+        return $this->hasMany(NovelRating::class, 'post_id')
+            ->approvedReviews()
+            ->orderByDesc('updated_at');
+    }
+
+    /**
+     * Build real-time rating summary (average, total count, and 5..1 star distribution).
+     */
+    public function getRatingSummary(): array
+    {
+        $rows = $this->ratings()
+            ->selectRaw('rating, COUNT(*) as aggregate_count')
+            ->groupBy('rating')
+            ->pluck('aggregate_count', 'rating');
+
+        $distribution = [
+            5 => (int) ($rows[5] ?? 0),
+            4 => (int) ($rows[4] ?? 0),
+            3 => (int) ($rows[3] ?? 0),
+            2 => (int) ($rows[2] ?? 0),
+            1 => (int) ($rows[1] ?? 0),
+        ];
+
+        $totalCount = array_sum($distribution);
+        $weightedSum = 0;
+        foreach ($distribution as $stars => $count) {
+            $weightedSum += $stars * $count;
+        }
+
+        $average = $totalCount > 0 ? round($weightedSum / $totalCount, 1) : 0.0;
+
+        return [
+            'average' => $average,
+            'average_formatted' => number_format($average, 1),
+            'count' => $totalCount,
+            'distribution' => $distribution,
+        ];
+    }
+
     // Scopes
     public function scopePublished(Builder $query): Builder
     {

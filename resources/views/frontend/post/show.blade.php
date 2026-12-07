@@ -172,6 +172,95 @@
       flex-shrink: 0;
     }
 
+    /* 5-Star Rating & Reviews Section */
+    .rating-summary-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      .rating-summary-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+    }
+    .rating-score-card {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .rating-big-number {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1;
+    }
+    .rating-dist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #4b5563;
+      margin-bottom: 6px;
+    }
+    .rating-dist-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .rating-dist-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .rating-stars-input {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rating-star-btn {
+      background: transparent;
+      border: none;
+      padding: 2px;
+      cursor: pointer;
+      color: #d1d5db;
+      font-size: 1.75rem;
+      line-height: 1;
+      transition: transform 0.12s ease, color 0.12s ease;
+    }
+    .rating-star-btn:hover {
+      transform: scale(1.12);
+    }
+    .rating-star-btn.active,
+    .rating-star-btn.hover {
+      color: #f59e0b;
+    }
+    .rating-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .rating-status-pill--pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .rating-status-pill--approved {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .rating-status-pill--rejected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
     /* Article Navigation (Previous / Next Article) */
     .article-nav-wrapper {
       display: flex;
@@ -691,6 +780,178 @@
         </div>
       </section>
 
+      <!-- 2B. 5-STAR RATING & OPTIONAL REVIEWS SECTION -->
+      <section id="ratings-section" class="comments-reference-container">
+        <div class="comments-tab-header">
+          <div class="comments-tab-badge">RATINGS &amp; REVIEWS (<span id="rating-total-badge">{{ $ratingSummary['count'] }}</span>)</div>
+          <div class="comments-tab-line"></div>
+        </div>
+
+        <div class="rating-summary-grid">
+          <!-- Left: Average & 5..1 Star Distribution -->
+          <div class="rating-score-card">
+            <div style="display: flex; align-items: baseline; gap: 6px; margin-bottom: 0.35rem;">
+              <span class="rating-big-number" id="rating-avg-value">{{ $ratingSummary['average_formatted'] }}</span>
+              <span style="font-size: 0.95rem; color: #6b7280; font-weight: 600;">/ 5</span>
+            </div>
+            <div id="rating-avg-stars" style="color: #f59e0b; font-size: 1.05rem; letter-spacing: 2px; margin-bottom: 0.25rem;" aria-hidden="true">
+              @php $roundedAvg = (int) round($ratingSummary['average']); @endphp
+              @for ($s = 1; $s <= 5; $s++)
+                <span>{{ $s <= $roundedAvg ? '★' : '☆' }}</span>
+              @endfor
+            </div>
+            <div id="rating-count-text" style="font-size: 0.82rem; color: #6b7280; margin-bottom: 1rem;">
+              {{ $ratingSummary['count'] }} {{ \Illuminate\Support\Str::plural('rating', $ratingSummary['count']) }}
+            </div>
+
+            @for ($star = 5; $star >= 1; $star--)
+              @php
+                $starCount = $ratingSummary['distribution'][$star] ?? 0;
+                $starPct = $ratingSummary['count'] > 0 ? round(($starCount / $ratingSummary['count']) * 100) : 0;
+              @endphp
+              <div class="rating-dist-row">
+                <span style="width: 32px; font-weight: 600;">{{ $star }} ★</span>
+                <div class="rating-dist-bar-bg">
+                  <div class="rating-dist-bar-fill" id="rating-dist-bar-{{ $star }}" style="width: {{ $starPct }}%;"></div>
+                </div>
+                <span id="rating-dist-count-{{ $star }}" style="width: 28px; text-align: right; color: #6b7280;">{{ $starCount }}</span>
+              </div>
+            @endfor
+          </div>
+
+          <!-- Right: Interactive Rating & Optional Review Form -->
+          <div>
+            @auth
+              @if ((int) $post->user_id === (int) auth()->id())
+                <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.15rem 1.25rem; color: #4b5563; font-size: 0.92rem;">
+                  You cannot rate your own post.
+                </div>
+              @elseif (!auth()->user()->isActive())
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1rem 1.25rem; color: #991b1b; font-size: 0.9rem;">
+                  Your account is currently inactive or banned and cannot submit ratings.
+                </div>
+              @else
+                <form id="novel-rating-form" onsubmit="submitNovelRating(event)">
+                  @csrf
+                  <input type="hidden" name="rating" id="novel-rating-value" value="{{ $currentUserRating?->rating ?? 0 }}">
+
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem;">
+                    <div>
+                      <label class="comment-field-label" style="margin-bottom: 0.25rem;">
+                        {{ $currentUserRating ? 'Your Rating (Click a star to update)' : 'Rate this novel' }}
+                      </label>
+                      <div class="rating-stars-input" id="novel-rating-stars" role="radiogroup" aria-label="Star rating">
+                        @for ($s = 1; $s <= 5; $s++)
+                          <button type="button"
+                                  class="rating-star-btn {{ ($currentUserRating && $s <= $currentUserRating->rating) ? 'active' : '' }}"
+                                  data-star="{{ $s }}"
+                                  aria-label="Rate {{ $s }} out of 5 stars">★</button>
+                        @endfor
+                      </div>
+                    </div>
+
+                    <div id="user-review-status-wrap">
+                      @if ($currentUserRating && $currentUserRating->review_status)
+                        <span class="rating-status-pill rating-status-pill--{{ $currentUserRating->review_status }}">
+                          Review: {{ ucfirst($currentUserRating->review_status) }}
+                        </span>
+                      @endif
+                    </div>
+                  </div>
+
+                  <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                      <label for="novel-review-text" class="comment-field-label" style="margin-bottom: 0;">Written Review (Optional)</label>
+                      <button type="button" id="clear-review-btn" onclick="clearNovelReviewText()"
+                              style="display: {{ ($currentUserRating && !empty($currentUserRating->review_text)) ? 'inline-block' : 'none' }}; background: transparent; border: none; color: #6b7280; font-size: 0.78rem; cursor: pointer; text-decoration: underline;">
+                        Remove written review
+                      </button>
+                    </div>
+                    <textarea id="novel-review-text" name="review_text" rows="3" maxlength="2000"
+                              placeholder="Share your thoughts about this story (optional — requires admin approval)..."
+                              class="comment-input" style="resize: vertical;">{{ $currentUserRating?->review_text ?? '' }}</textarea>
+                  </div>
+
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+                    <button type="submit" id="rating-submit-btn" class="btn-post-comment">
+                      {{ $currentUserRating ? 'Update Rating' : 'Submit Rating' }}
+                    </button>
+                  </div>
+
+                  <div id="rating-success-msg" class="comment-success-msg">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                    <span id="rating-success-text"></span>
+                  </div>
+                  <div id="rating-error-msg" style="display: none; color: #dc2626; font-size: 0.875rem; font-weight: 500; margin-top: 0.85rem;"></div>
+                </form>
+              @endif
+            @else
+              <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.25rem;">
+                <div class="rating-stars-input" style="margin-bottom: 0.75rem;" aria-label="Sign in to rate">
+                  @for ($s = 1; $s <= 5; $s++)
+                    <button type="button" class="rating-star-btn" onclick="showGuestRatingLoginPrompt()" aria-label="Sign in to rate {{ $s }} stars">★</button>
+                  @endfor
+                </div>
+                <div id="guest-rating-prompt" style="color: #4b5563; font-size: 0.9rem; margin-bottom: 0.85rem;">
+                  Please sign in with an active account to rate and review this novel.
+                </div>
+                <a href="{{ route('login') }}" class="btn-post-comment" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                  Sign In to Rate
+                </a>
+              </div>
+            @endauth
+          </div>
+        </div>
+
+        <!-- Approved Written Reviews -->
+        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #e5e7eb;">
+          <h4 style="font-size: 1.02rem; font-weight: 700; color: #111827; margin: 0 0 1rem 0;">
+            Reader Reviews ({{ $approvedReviews->total() }})
+          </h4>
+
+          <div id="approved-reviews-list" style="display: flex; flex-direction: column; gap: 0.9rem;">
+            @forelse ($approvedReviews as $review)
+              <div class="comment-card" style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.1rem;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.45rem;">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    @if ($review->user)
+                      <img src="{{ $review->user->avatar_url }}" alt="{{ $review->user->name ?? $review->user->username }}"
+                           style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid #e5e7eb;">
+                    @else
+                      <div style="width: 34px; height: 34px; border-radius: 50%; background: #a855f7; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: #fff;">R</div>
+                    @endif
+                    <div>
+                      <div style="font-weight: 700; color: #111827; font-size: 0.9rem;">
+                        {{ $review->user?->name ?: ($review->user?->username ?: 'Reader') }}
+                      </div>
+                      <div style="font-size: 0.72rem; color: #6b7280;">
+                        {{ ($review->reviewed_at ?? $review->updated_at)->format('M d, Y') }}
+                      </div>
+                    </div>
+                  </div>
+                  <div style="color: #f59e0b; font-size: 0.92rem; font-weight: 700; white-space: nowrap;">
+                    @for ($s = 1; $s <= 5; $s++)
+                      <span>{{ $s <= $review->rating ? '★' : '☆' }}</span>
+                    @endfor
+                  </div>
+                </div>
+                <p style="color: #374151; font-size: 0.9rem; line-height: 1.6; margin: 0;">
+                  {{ $review->review_text }}
+                </p>
+              </div>
+            @empty
+              <p style="color: #6b7280; font-size: 0.88rem; margin: 0;">No written reviews yet. Be the first to share your review!</p>
+            @endforelse
+          </div>
+
+          @if ($approvedReviews->hasPages())
+            <div style="margin-top: 1.25rem;">
+              {{ $approvedReviews->fragment('ratings-section')->links() }}
+            </div>
+          @endif
+        </div>
+      </section>
+
       <!-- 3. AUTHOR SECTION (Dynamic Author Card matching Image 2) -->
       @php
         $authorUser = $post->user;
@@ -751,6 +1012,8 @@
                   <div class="related-card-meta">
                     <span>{{ $rPost->user ? $rPost->user->author_name : 'Sujachandran' }}</span>
                     <span>•</span>
+                    <span style="color: #f59e0b; font-weight: 700;">★ {{ $rPost->ratings_count > 0 ? number_format((float) $rPost->ratings_avg_rating, 1) : '0.0' }} ({{ (int) ($rPost->ratings_count ?? 0) }})</span>
+                    <span>•</span>
                     <span>{{ $rPost->created_at->format('M d, Y') }}</span>
                     <span>•</span>
                     <span><i data-lucide="eye" style="width: 11px; height: 11px;"></i> {{ number_format($rPost->pageviews) }}</span>
@@ -771,52 +1034,53 @@
             <div class="comments-tab-line"></div>
           </div>
 
-          <!-- Comment Submission Form -->
-          <form id="comment-form" onsubmit="submitComment(event)">
-            @csrf
-            <input type="hidden" name="post_id" value="{{ $post->id }}">
-            <input type="hidden" name="parent_id" value="0">
+          <!-- Comment Submission Form (Authenticated Active Users Only) -->
+          @auth
+            @if (auth()->user()->isActive())
+              <form id="comment-form" onsubmit="submitComment(event)">
+                @csrf
+                <input type="hidden" name="post_id" value="{{ $post->id }}">
+                <input type="hidden" name="parent_id" value="0">
 
-            @guest
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.25rem;">
-                <!-- Name -->
-                <div>
-                  <label class="comment-field-label">Name</label>
-                  <input type="text" name="name" required placeholder="Name" class="comment-input">
+                <div style="margin-bottom: 1rem; font-size: 0.875rem; color: #4b5563;">
+                  Commenting as: <span style="font-weight: 600; color: #111827;">{{ auth()->user()->username ?? auth()->user()->name }}</span>
                 </div>
 
-                <!-- Email -->
-                <div>
-                  <label class="comment-field-label">Email</label>
-                  <input type="email" name="email" required placeholder="Email" class="comment-input">
+                <!-- Comment Content -->
+                <div style="margin-bottom: 1.25rem;">
+                  <label class="comment-field-label">Comment</label>
+                  <textarea name="comment" rows="5" required placeholder="Leave your comment..." class="comment-input" style="resize: vertical;"></textarea>
                 </div>
-              </div>
+
+                <!-- Purple Button matching Screenshot -->
+                <button type="submit" id="comment-submit-btn" class="btn-post-comment">
+                  Post Comment
+                </button>
+
+                <!-- Success Notification matching Screenshot -->
+                <div id="comment-success-msg" class="comment-success-msg">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                  <span id="comment-success-text">Your comment has been sent. It will be published after being reviewed by the site management.</span>
+                </div>
+
+                <!-- Error Notification -->
+                <div id="comment-error-msg" style="display: none; color: #dc2626; font-size: 0.875rem; font-weight: 500; margin-top: 1rem;"></div>
+              </form>
             @else
-              <div style="margin-bottom: 1rem; font-size: 0.875rem; color: #4b5563;">
-                Commenting as: <span style="font-weight: 600; color: #111827;">{{ auth()->user()->username ?? auth()->user()->name }}</span>
+              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1rem 1.25rem; color: #991b1b; font-size: 0.9rem;">
+                Your account is currently inactive or banned and cannot post comments.
               </div>
-            @endguest
-
-            <!-- Comment Content -->
-            <div style="margin-bottom: 1.25rem;">
-              <label class="comment-field-label">Comment</label>
-              <textarea name="comment" rows="5" required placeholder="Leave your comment..." class="comment-input" style="resize: vertical;"></textarea>
+            @endif
+          @else
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+              <div style="color: #4b5563; font-size: 0.92rem;">
+                Please sign in with an active account to post a comment on this novel.
+              </div>
+              <a href="{{ route('login') }}" class="btn-post-comment" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                Sign In to Comment
+              </a>
             </div>
-
-            <!-- Purple Button matching Screenshot -->
-            <button type="submit" id="comment-submit-btn" class="btn-post-comment">
-              Post Comment
-            </button>
-
-            <!-- Success Notification matching Screenshot -->
-            <div id="comment-success-msg" class="comment-success-msg">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-              <span id="comment-success-text">Your comment has been sent. It will be published after being reviewed by the site management.</span>
-            </div>
-
-            <!-- Error Notification -->
-            <div id="comment-error-msg" style="display: none; color: #dc2626; font-size: 0.875rem; font-weight: 500; margin-top: 1rem;"></div>
-          </form>
+          @endauth
 
           <!-- List of Approved Comments -->
           <div style="margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid #e5e7eb;">
@@ -895,6 +1159,160 @@
   <script src="{{ asset('app.js') }}"></script>
   <script>
     lucide.createIcons();
+
+    // 0. 5-Star Rating & Review Handlers
+    (function initNovelRatingStars() {
+      const starsContainer = document.getElementById('novel-rating-stars');
+      const hiddenInput = document.getElementById('novel-rating-value');
+      if (!starsContainer || !hiddenInput) return;
+
+      const starBtns = Array.from(starsContainer.querySelectorAll('.rating-star-btn'));
+
+      function paintStars(value, className) {
+        starBtns.forEach(btn => {
+          const s = parseInt(btn.dataset.star, 10);
+          btn.classList.toggle(className, s <= value);
+        });
+      }
+
+      starBtns.forEach(btn => {
+        btn.addEventListener('mouseenter', () => {
+          paintStars(parseInt(btn.dataset.star, 10), 'hover');
+        });
+        btn.addEventListener('mouseleave', () => {
+          paintStars(0, 'hover');
+        });
+        btn.addEventListener('click', () => {
+          const chosen = parseInt(btn.dataset.star, 10);
+          hiddenInput.value = chosen;
+          paintStars(chosen, 'active');
+        });
+      });
+    })();
+
+    function clearNovelReviewText() {
+      const textarea = document.getElementById('novel-review-text');
+      if (textarea) {
+        textarea.value = '';
+        textarea.focus();
+      }
+    }
+
+    function showGuestRatingLoginPrompt() {
+      const promptEl = document.getElementById('guest-rating-prompt');
+      if (promptEl) {
+        promptEl.style.color = '#991b1b';
+        promptEl.style.fontWeight = '600';
+        promptEl.innerText = 'Please sign in first to submit a star rating or review.';
+      }
+    }
+
+    let isRatingSubmitting = false;
+
+    function submitNovelRating(e) {
+      e.preventDefault();
+      if (isRatingSubmitting) return;
+
+      const form = document.getElementById('novel-rating-form');
+      const ratingVal = parseInt(document.getElementById('novel-rating-value')?.value || '0', 10);
+      const submitBtn = document.getElementById('rating-submit-btn');
+      const successMsg = document.getElementById('rating-success-msg');
+      const successText = document.getElementById('rating-success-text');
+      const errorMsg = document.getElementById('rating-error-msg');
+
+      successMsg.style.display = 'none';
+      errorMsg.style.display = 'none';
+
+      if (ratingVal < 1 || ratingVal > 5) {
+        errorMsg.style.display = 'block';
+        errorMsg.innerText = 'Please select a star rating between 1 and 5.';
+        return;
+      }
+
+      isRatingSubmitting = true;
+      const originalBtnText = submitBtn.innerText;
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Saving...';
+
+      const formData = new FormData(form);
+
+      fetch('{{ route("posts.rating.store", $post->id) }}', {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: formData
+      })
+      .then(async res => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Unable to save rating.');
+        }
+        return data;
+      })
+      .then(data => {
+        successText.innerText = data.message;
+        successMsg.style.display = 'flex';
+        submitBtn.innerText = 'Update Rating';
+
+        const avgEl = document.getElementById('rating-avg-value');
+        const avgStarsEl = document.getElementById('rating-avg-stars');
+        const countEl = document.getElementById('rating-count-text');
+        const badgeEl = document.getElementById('rating-total-badge');
+        if (avgEl) avgEl.innerText = data.average_formatted;
+        if (avgStarsEl) {
+          const roundedAvg = Math.round(Number(data.average_rating || 0));
+          avgStarsEl.replaceChildren();
+          for (let s = 1; s <= 5; s++) {
+            const starSpan = document.createElement('span');
+            starSpan.textContent = s <= roundedAvg ? '★' : '☆';
+            avgStarsEl.appendChild(starSpan);
+          }
+        }
+        if (badgeEl) badgeEl.innerText = data.rating_count;
+        if (countEl) {
+          countEl.innerText = data.rating_count + ' ' + (data.rating_count === 1 ? 'rating' : 'ratings');
+        }
+
+        if (data.distribution) {
+          for (let star = 1; star <= 5; star++) {
+            const c = data.distribution[star] || 0;
+            const pct = data.rating_count > 0 ? Math.round((c / data.rating_count) * 100) : 0;
+            const barEl = document.getElementById('rating-dist-bar-' + star);
+            const cntEl = document.getElementById('rating-dist-count-' + star);
+            if (barEl) barEl.style.width = pct + '%';
+            if (cntEl) cntEl.innerText = c;
+          }
+        }
+
+        const clearReviewBtn = document.getElementById('clear-review-btn');
+        if (clearReviewBtn) {
+          clearReviewBtn.style.display = (data.user_rating && data.user_rating.review_text) ? 'inline-block' : 'none';
+        }
+
+        const statusWrap = document.getElementById('user-review-status-wrap');
+        if (statusWrap && data.user_rating) {
+          if (data.user_rating.review_status) {
+            const st = data.user_rating.review_status;
+            const label = st.charAt(0).toUpperCase() + st.slice(1);
+            statusWrap.innerHTML = `<span class="rating-status-pill rating-status-pill--${st}">Review: ${label}</span>`;
+          } else {
+            statusWrap.innerHTML = '';
+          }
+        }
+      })
+      .catch(err => {
+        errorMsg.style.display = 'block';
+        errorMsg.innerText = err.message || 'Error saving rating. Please try again.';
+        submitBtn.innerText = originalBtnText;
+      })
+      .finally(() => {
+        isRatingSubmitting = false;
+        submitBtn.disabled = false;
+      });
+    }
 
     // 1. Submit Comment Handler
     function submitComment(e) {

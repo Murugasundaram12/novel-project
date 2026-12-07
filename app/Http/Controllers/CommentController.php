@@ -25,32 +25,26 @@ class CommentController extends Controller
             ], 403);
         }
 
+        $user = Auth::user();
+        if (!$user || !$user->isActive()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only active registered users can post comments.',
+            ], 403);
+        }
+
         $validated = $request->validated();
 
-        // 2. Determine approval status according to Section 3.1
+        // 2. Determine approval status preserving existing moderation workflow
         $status = 1; // Default approved
         if ($settings->comment_approval_system) {
-            // Approval is enabled
-            if (Auth::check()) {
-                // If admin, approved; otherwise requires approval
-                $status = 1;
-            } else {
-                // Guests require approval
-                $status = 0;
-            }
+            $status = ($user->isAdmin() || $user->hasPermission('manage_comments')) ? 1 : 0;
         }
 
-        // 3. User data
-        if (Auth::check()) {
-            $user = Auth::user();
-            $userId = $user->id;
-            $name = $user->name ?? 'User';
-            $email = $user->email;
-        } else {
-            $userId = 0;
-            $name = strip_tags($validated['name']);
-            $email = trim(strtolower($validated['email']));
-        }
+        // 3. Authenticated active user data
+        $userId = $user->id;
+        $name = $user->name ?: ($user->username ?: 'User');
+        $email = $user->email;
 
         // 4. Create comment
         $comment = Comment::create([

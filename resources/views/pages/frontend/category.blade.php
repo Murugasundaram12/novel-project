@@ -109,6 +109,7 @@
                 <p class="category-novel-author">{{ $post->user->name ?? 'Admin' }}</p>
                 <div class="category-novel-meta">
                   <span>{{ strtoupper(str_replace('_', ' ', $post->post_type)) }}</span>
+                  <span style="color: #f59e0b; font-weight: 700;">★ {{ $post->ratings_count > 0 ? number_format((float) $post->ratings_avg_rating, 1) : '0.0' }} ({{ (int) ($post->ratings_count ?? 0) }})</span>
                   <span>{{ number_format($post->pageviews) }} views</span>
                 </div>
               </div>

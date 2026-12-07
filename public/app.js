@@ -332,26 +332,56 @@ function toggleThemePopover(e) {
 }
 window.toggleThemePopover = toggleThemePopover;
 
-function toggleMobileDrawer() {
+function setMobileDrawerState(isOpen) {
   const mobileDrawer = document.getElementById('mobile-drawer');
-  if (mobileDrawer) {
-    mobileDrawer.classList.toggle('active');
+  const toggleBtn = document.getElementById('mobile-menu-toggle-btn');
+  if (!mobileDrawer) return;
+
+  mobileDrawer.classList.toggle('active', isOpen);
+  document.body.style.overflow = isOpen ? 'hidden' : '';
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
   }
+
+  if (isOpen) {
+    const searchWrap = document.getElementById('nav-search-wrap');
+    const searchBtn = document.getElementById('nav-search-toggle-btn');
+    if (searchWrap && searchWrap.classList.contains('open')) {
+      searchWrap.classList.remove('open');
+      if (searchBtn) searchBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    const profileWrap = document.getElementById('nav-profile-wrap');
+    const profileBtn = document.getElementById('nav-profile-toggle-btn');
+    if (profileWrap && profileWrap.classList.contains('open')) {
+      profileWrap.classList.remove('open');
+      if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
+    }
+  }
+}
+
+function toggleMobileDrawer(event) {
+  if (event) event.stopPropagation();
+  const mobileDrawer = document.getElementById('mobile-drawer');
+  if (!mobileDrawer) return;
+  const shouldOpen = !mobileDrawer.classList.contains('active');
+  setMobileDrawerState(shouldOpen);
 }
 window.toggleMobileDrawer = toggleMobileDrawer;
 
 function closeMobileDrawer() {
-  const mobileDrawer = document.getElementById('mobile-drawer');
-  if (mobileDrawer) {
-    mobileDrawer.classList.remove('active');
-  }
+  setMobileDrawerState(false);
 }
 window.closeMobileDrawer = closeMobileDrawer;
-let currentLanguage = localStorage.getItem('novelspace-lang') || 'ta';
+let currentLanguage = (typeof window.APP_LOCALE === 'string' && (window.APP_LOCALE === 'ta' || window.APP_LOCALE === 'en'))
+  ? window.APP_LOCALE
+  : (localStorage.getItem('novelspace-lang') || 'en');
+localStorage.setItem('novelspace-lang', currentLanguage);
 
 const SITE_TRANSLATIONS = {
   ta: {
-    btnText: "EN",
+    btnText: "தமிழ்",
+    btnTitle: "Switch to English",
     tagline: "READ • WRITE • EXPRESS • INSPIRE",
     searchPlaceholder: "தேடுக...",
     heroStudioCta: "உங்கள் நாவலை உருவாக்குங்கள்",
@@ -362,7 +392,8 @@ const SITE_TRANSLATIONS = {
     copyRight: "© 2026 PAPR NOVELSPACE 3D. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை."
   },
   en: {
-    btnText: "தமிழ்",
+    btnText: "EN",
+    btnTitle: "Switch to தமிழ்",
     tagline: "READ • WRITE • EXPRESS • INSPIRE",
     searchPlaceholder: "Search novels, authors...",
     heroStudioCta: "Create Your Novel",
@@ -375,21 +406,30 @@ const SITE_TRANSLATIONS = {
 };
 
 function toggleLanguage() {
-  currentLanguage = (currentLanguage === 'ta') ? 'en' : 'ta';
-  localStorage.setItem('novelspace-lang', currentLanguage);
-  applyLanguage(currentLanguage);
+  const nextLang = (currentLanguage === 'ta') ? 'en' : 'ta';
+  currentLanguage = nextLang;
+  localStorage.setItem('novelspace-lang', nextLang);
+  applyLanguage(nextLang);
+
+  if (window.LOCALE_SWITCH_URLS && window.LOCALE_SWITCH_URLS[nextLang]) {
+    window.location.href = window.LOCALE_SWITCH_URLS[nextLang];
+  }
 }
 window.toggleLanguage = toggleLanguage;
 
 function applyLanguage(langKey) {
-  currentLanguage = langKey;
-  const langData = SITE_TRANSLATIONS[langKey] || SITE_TRANSLATIONS.ta;
+  currentLanguage = (langKey === 'ta') ? 'ta' : 'en';
+  const langData = SITE_TRANSLATIONS[currentLanguage] || SITE_TRANSLATIONS.en;
   
   const floatingBtnText = document.getElementById('floating-lang-text');
   if (floatingBtnText) floatingBtnText.textContent = langData.btnText;
+  const floatingBtn = document.getElementById('floating-lang-btn');
+  if (floatingBtn) floatingBtn.setAttribute('title', langData.btnTitle);
 
   const headerBtnText = document.getElementById('header-lang-text');
   if (headerBtnText) headerBtnText.textContent = langData.btnText;
+  const headerBtn = document.getElementById('header-lang-btn');
+  if (headerBtn) headerBtn.setAttribute('title', langData.btnTitle);
 
   const searchInput = document.getElementById('main-search-input');
   if (searchInput) searchInput.setAttribute('placeholder', langData.searchPlaceholder);
@@ -655,7 +695,23 @@ function renderPublicPostGrid(container, filterCategory, searchQuery) {
     summary.className = 'public-post-summary';
     summary.textContent = post.summary || '';
 
-    details.append(category, title, author, summary);
+    const ratingMeta = document.createElement('div');
+    ratingMeta.className = 'card-footer-meta';
+    const avg = post.rating_avg || '0.0';
+    const cnt = Number(post.rating_count || 0);
+    const metaRatingSpan = document.createElement('span');
+    metaRatingSpan.className = 'meta-rating';
+    metaRatingSpan.style.color = '#f59e0b';
+    metaRatingSpan.style.fontWeight = '700';
+    metaRatingSpan.textContent = `★ ${avg} `;
+    const metaCountSpan = document.createElement('span');
+    metaCountSpan.style.color = 'var(--text-muted)';
+    metaCountSpan.style.fontWeight = '500';
+    metaCountSpan.textContent = `(${cnt})`;
+    metaRatingSpan.appendChild(metaCountSpan);
+    ratingMeta.appendChild(metaRatingSpan);
+
+    details.append(category, title, author, summary, ratingMeta);
     card.append(cover, details);
     link.appendChild(card);
     container.appendChild(link);
@@ -1179,25 +1235,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const savedPreset = localStorage.getItem('novelspace-theme-preset') || 'violet';
   applyThemePreset(savedPreset);
 
-  const savedLang = localStorage.getItem('novelspace-lang') || 'ta';
+  const savedLang = (typeof window.APP_LOCALE === 'string' && (window.APP_LOCALE === 'ta' || window.APP_LOCALE === 'en'))
+    ? window.APP_LOCALE
+    : (localStorage.getItem('novelspace-lang') || 'en');
   applyLanguage(savedLang);
-
-  // Mobile Drawer Navigation Toggle
-  const mobileMenuToggleBtn = document.getElementById('mobile-menu-toggle-btn');
-  const closeMobileDrawerBtn = document.getElementById('close-mobile-drawer-btn');
-  const mobileDrawer = document.getElementById('mobile-drawer');
-
-  if (mobileMenuToggleBtn && mobileDrawer) {
-    mobileMenuToggleBtn.addEventListener('click', () => {
-      mobileDrawer.classList.add('active');
-    });
-  }
-
-  if (closeMobileDrawerBtn && mobileDrawer) {
-    closeMobileDrawerBtn.addEventListener('click', () => {
-      mobileDrawer.classList.remove('active');
-    });
-  }
 
   // Expose handlers on window globally
   window.toggleLanguage = toggleLanguage;
@@ -1216,10 +1257,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.closeStudioModal = closeStudioModal;
   window.updateStudioPreview = updateStudioPreview;
   window.triggerClap = triggerClap;
-
-  window.closeMobileDrawer = function() {
-    if (mobileDrawer) mobileDrawer.classList.remove('active');
-  };
 
   // Studio Input Listeners
   ['studio-title-input', 'studio-author-input', 'studio-color-input'].forEach(id => {

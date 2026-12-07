@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -78,6 +79,48 @@ class User extends Authenticatable
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class, 'user_id');
+    }
+
+    /**
+     * Users who follow this author.
+     */
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'author_follows', 'author_id', 'follower_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Authors this user is following.
+     */
+    public function following(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'author_follows', 'follower_id', 'author_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Ratings submitted by this user.
+     */
+    public function novelRatings(): HasMany
+    {
+        return $this->hasMany(NovelRating::class, 'user_id');
+    }
+
+    /**
+     * Ratings moderated (approved/rejected) by this admin/moderator.
+     */
+    public function moderatedRatings(): HasMany
+    {
+        return $this->hasMany(NovelRating::class, 'reviewed_by');
+    }
+
+    /**
+     * Determine whether this user is an eligible followable author (active and has published novels).
+     */
+    public function isFollowableAuthor(): bool
+    {
+        return $this->isActive() && $this->posts()->visibleOnWebsite()->exists();
     }
 
     public function isAdmin(): bool
