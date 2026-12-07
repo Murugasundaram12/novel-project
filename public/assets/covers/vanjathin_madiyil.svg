@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 550" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgThriller" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c070c" />
+      <stop offset="50%" stop-color="#3b0813" />
+      <stop offset="90%" stop-color="#0a0204" />
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff2a55" />
+      <stop offset="100%" stop-color="#990022" />
+    </linearGradient>
+    <filter id="darkGlow">
+      <feGaussianBlur stdDeviation="7" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <rect width="400" height="550" rx="16" fill="url(#bgThriller)" />
+  <rect x="12" y="12" width="376" height="526" rx="12" fill="none" stroke="url(#crimsonGrad)" stroke-width="2" stroke-opacity="0.4" />
+
+  <!-- Full Moon backdrop -->
+  <circle cx="200" cy="180" r="90" fill="#e2e8f0" opacity="0.15" />
+  <circle cx="200" cy="180" r="85" fill="none" stroke="url(#crimsonGrad)" stroke-width="2" opacity="0.6" filter="url(#darkGlow)" />
+
+  <!-- Detective Silhouette & Crimson Rose Graphics -->
+  <g transform="translate(200, 190)" filter="url(#darkGlow)">
+    <!-- Shadow Detective Silhouette -->
+    <path d="M-25,40 L-20,-10 L-40,-30 L-10,-45 L0,-65 L10,-45 L40,-30 L20,-10 L25,40 Z" fill="#ffffff" opacity="0.8" />
+    <!-- Fedora Hat Cut -->
+    <path d="M-45,-40 Q0,-60 45,-40 L30,-50 Q0,-55 -30,-50 Z" fill="#ff2a55" />
+  </g>
+
+  <!-- Tag -->
+  <rect x="110" y="35" width="180" height="26" rx="13" fill="rgba(225, 29, 72, 0.2)" stroke="url(#crimsonGrad)" stroke-width="1" />
+  <text x="200" y="52" fill="#ff2a55" font-family="'Inter', sans-serif" font-size="11" font-weight="bold" letter-spacing="2" text-anchor="middle">DARK CRIME THRILLER</text>
+
+  <!-- Title & Author -->
+  <text x="200" y="360" fill="#ffffff" font-family="'Mukta Malar', sans-serif" font-size="22" font-weight="800" text-anchor="middle" filter="url(#darkGlow)">வஞ்சத்தின் மடியில்</text>
+  <text x="200" y="395" fill="#ff2a55" font-family="'Mukta Malar', sans-serif" font-size="22" font-weight="800" text-anchor="middle">மலர்ந்த காதல்</text>
+  <text x="200" y="435" fill="#fda4af" font-family="'Mukta Malar', sans-serif" font-size="16" font-weight="600" text-anchor="middle">வியா ஸ்ரீ</text>
+
+  <rect x="0" y="510" width="400" height="40" fill="url(#crimsonGrad)" opacity="0.9" />
+  <text x="200" y="535" fill="#ffffff" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle">PAPR NOVELSPACE 3D</text>
+</svg>

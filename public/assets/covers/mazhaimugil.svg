@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 550" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgNature" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06201b" />
+      <stop offset="50%" stop-color="#0c3d32" />
+      <stop offset="90%" stop-color="#03120f" />
+    </linearGradient>
+    <linearGradient id="mintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <filter id="emeraldGlow">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <rect width="400" height="550" rx="16" fill="url(#bgNature)" />
+  <rect x="12" y="12" width="376" height="526" rx="12" fill="none" stroke="url(#mintGrad)" stroke-width="2" stroke-opacity="0.4" />
+
+  <!-- Misty Mountain Hills Vector Graphics -->
+  <g filter="url(#emeraldGlow)">
+    <!-- Mountain Peaks -->
+    <path d="M40,250 L120,130 L220,250 Z" fill="#0e5445" opacity="0.6" />
+    <path d="M160,250 L260,110 L360,250 Z" fill="#10b981" opacity="0.4" />
+    <!-- Pine Trees -->
+    <path d="M190,240 L200,200 L210,240 Z" fill="#34d399" />
+    <path d="M140,240 L150,190 L160,240 Z" fill="#34d399" />
+    <path d="M240,240 L250,195 L260,240 Z" fill="#34d399" />
+    <!-- Rain Cloud -->
+    <path d="M130,110 Q140,80 180,90 Q210,70 240,90 Q270,80 280,110 Z" fill="#ffffff" opacity="0.7" />
+  </g>
+
+  <!-- Tag -->
+  <rect x="110" y="35" width="180" height="26" rx="13" fill="rgba(16, 185, 129, 0.2)" stroke="url(#mintGrad)" stroke-width="1" />
+  <text x="200" y="52" fill="#34d399" font-family="'Inter', sans-serif" font-size="11" font-weight="bold" letter-spacing="2" text-anchor="middle">FAMILY NOVEL</text>
+
+  <!-- Title & Author -->
+  <text x="200" y="355" fill="#ffffff" font-family="'Mukta Malar', sans-serif" font-size="21" font-weight="800" text-anchor="middle" filter="url(#emeraldGlow)">மழைமுகில் தீண்டிய</text>
+  <text x="200" y="390" fill="#34d399" font-family="'Mukta Malar', sans-serif" font-size="22" font-weight="800" text-anchor="middle">மலைமலர்</text>
+  <text x="200" y="430" fill="#a7f3d0" font-family="'Mukta Malar', sans-serif" font-size="16" font-weight="600" text-anchor="middle">கவிதா சுப்ரமணியம்</text>
+
+  <rect x="0" y="510" width="400" height="40" fill="url(#mintGrad)" opacity="0.9" />
+  <text x="200" y="535" fill="#03120f" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle">PAPR NOVELSPACE 3D</text>
+</svg>

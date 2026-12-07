@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 550" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgRomance" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b0736" />
+      <stop offset="45%" stop-color="#6b1162" />
+      <stop offset="85%" stop-color="#1f0426" />
+      <stop offset="100%" stop-color="#0a010d" />
+    </linearGradient>
+    <linearGradient id="roseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff4b72" />
+      <stop offset="100%" stop-color="#ff758c" />
+    </linearGradient>
+    <linearGradient id="goldFlame" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#fef08a" />
+    </linearGradient>
+    <radialGradient id="neonGlow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#7c3aed" stop-opacity="0" />
+    </radialGradient>
+    <filter id="softGlow">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background Layer -->
+  <rect width="400" height="550" rx="16" fill="url(#bgRomance)" />
+  <rect x="12" y="12" width="376" height="526" rx="12" fill="none" stroke="url(#roseGrad)" stroke-width="2" stroke-opacity="0.4" />
+
+  <!-- Ambient Glowing Center -->
+  <circle cx="200" cy="210" r="140" fill="url(#neonGlow)" />
+
+  <!-- Heart & Flame Vector Art -->
+  <g transform="translate(200, 200)" filter="url(#softGlow)">
+    <!-- Outer Radiant Ring -->
+    <circle cx="0" cy="-10" r="75" fill="none" stroke="#ff758c" stroke-width="2" stroke-dasharray="6 4" opacity="0.6" />
+    <!-- Heart Shape -->
+    <path d="M 0,40 C -55,-10 -75,-55 -35,-80 C -12,-90 0,-60 0,-60 C 0,-60 12,-90 35,-80 C 75,-55 55,-10 0,40 Z" fill="url(#roseGrad)" />
+    <!-- Glowing Flame Inside Heart -->
+    <path d="M 0,20 Q -25,-30 0,-70 Q 25,-30 0,20 Z" fill="url(#goldFlame)" opacity="0.9" />
+  </g>
+
+  <!-- Top Badge -->
+  <rect x="110" y="35" width="180" height="26" rx="13" fill="rgba(244, 63, 94, 0.25)" stroke="url(#roseGrad)" stroke-width="1" />
+  <text x="200" y="52" fill="#ff7eb3" font-family="'Inter', sans-serif" font-size="11" font-weight="bold" letter-spacing="2" text-anchor="middle">ROMANCE & PASSION</text>
+
+  <!-- Title & Author Typography -->
+  <text x="200" y="360" fill="#ffffff" font-family="'Mukta Malar', sans-serif" font-size="24" font-weight="800" text-anchor="middle" filter="url(#softGlow)">என் மோகத் தீயே..</text>
+  <text x="200" y="395" fill="#ff7eb3" font-family="'Mukta Malar', sans-serif" font-size="20" font-weight="700" text-anchor="middle">என் தாபத் திமிரே..</text>
+  <text x="200" y="435" fill="#f43f5e" font-family="'Mukta Malar', sans-serif" font-size="16" font-weight="600" text-anchor="middle">நிலா கிருஷி</text>
+
+  <!-- Bottom Ribbon -->
+  <rect x="0" y="510" width="400" height="40" fill="url(#roseGrad)" opacity="0.95" />
+  <text x="200" y="535" fill="#1f0426" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle">TRENDING ROMANCE #1</text>
+</svg>

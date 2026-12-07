@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 550" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgSciFi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#051026" />
+      <stop offset="50%" stop-color="#0b2447" />
+      <stop offset="90%" stop-color="#020814" />
+    </linearGradient>
+    <linearGradient id="cyanGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <filter id="neonSciFi">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <rect width="400" height="550" rx="16" fill="url(#bgSciFi)" />
+  <rect x="12" y="12" width="376" height="526" rx="12" fill="none" stroke="url(#cyanGoldGrad)" stroke-width="2" stroke-opacity="0.4" />
+
+  <!-- Time Machine Wormhole Portal Vector -->
+  <g transform="translate(200, 180)" filter="url(#neonSciFi)">
+    <circle cx="0" cy="0" r="90" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 6" opacity="0.8" />
+    <circle cx="0" cy="0" r="70" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="14 8" opacity="0.9" />
+    <circle cx="0" cy="0" r="45" fill="none" stroke="#60a5fa" stroke-width="4" opacity="0.9" />
+    <!-- Clockwork Hour Hand -->
+    <line x1="0" y1="0" x2="0" y2="-35" stroke="#ffffff" stroke-width="3" />
+    <line x1="0" y1="0" x2="25" stroke-width="2.5" stroke="#f59e0b" />
+  </g>
+
+  <!-- Tag -->
+  <rect x="110" y="35" width="180" height="26" rx="13" fill="rgba(56, 189, 248, 0.2)" stroke="url(#cyanGoldGrad)" stroke-width="1" />
+  <text x="200" y="52" fill="#38bdf8" font-family="'Inter', sans-serif" font-size="11" font-weight="bold" letter-spacing="2" text-anchor="middle">SCI-FI FANTASY</text>
+
+  <!-- Title & Author -->
+  <text x="200" y="360" fill="#ffffff" font-family="'Mukta Malar', sans-serif" font-size="24" font-weight="800" text-anchor="middle" filter="url(#neonSciFi)">ஆதி முதல் அந்தம் வரை</text>
+  <text x="200" y="405" fill="#38bdf8" font-family="'Mukta Malar', sans-serif" font-size="18" font-weight="700" text-anchor="middle">டாக்டர் திலக்</text>
+  <text x="200" y="440" fill="#f59e0b" font-family="'Inter', sans-serif" font-size="12" letter-spacing="1" text-anchor="middle">TIME TRAVEL EPIC</text>
+
+  <rect x="0" y="510" width="400" height="40" fill="url(#cyanGoldGrad)" opacity="0.9" />
+  <text x="200" y="535" fill="#020814" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle">PAPR NOVELSPACE 3D</text>
+</svg>
