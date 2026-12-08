@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCommentRequest;
 use App\Models\Comment;
 use App\Models\GeneralSetting;
+use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -34,6 +35,27 @@ class CommentController extends Controller
         }
 
         $validated = $request->validated();
+
+        if (!Post::visibleOnWebsite()->where('id', $validated['post_id'])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This post is not available for commenting.',
+            ], 404);
+        }
+
+        $parentId = (int) ($validated['parent_id'] ?? 0);
+        if ($parentId > 0) {
+            $validParent = Comment::where('id', $parentId)
+                ->where('post_id', $validated['post_id'])
+                ->exists();
+
+            if (!$validParent) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid parent comment for this post.',
+                ], 422);
+            }
+        }
 
         // 2. Determine approval status preserving existing moderation workflow
         $status = 1; // Default approved

@@ -102,68 +102,130 @@
         </div>
       </section>
 
-      <!-- Live Competitions Auto Slider Banner Section -->
+      <!-- Live Competitions Section -->
       <section class="competitions-slider-section">
         <div class="section-header">
           <div class="section-title-group">
             <i data-lucide="flame" style="color: var(--accent-rose);"></i>
-            <h3 class="section-title">   <span class="live-badge">● Live</span></h3>
+            <h3 class="section-title">Live Competitions <span class="live-badge">● Live</span></h3>
           </div>
-          <button class="action-btn" onclick="alert('  !');">
+          <a href="{{ route('competitions.index') }}" class="action-btn" style="text-decoration: none;">
             <span>View All Competitions</span> <i data-lucide="arrow-right"></i>
-          </button>
+          </a>
         </div>
 
         <div class="competitions-carousel" id="competitions-carousel">
-          <!-- Contest Card 1 -->
-          <div class="competition-card" style="background-image: linear-gradient(135deg, rgba(13,5,7,0.85), rgba(225,29,72,0.6)), url('{{ asset('assets/covers/vanjathin_madiyil.svg') }}');">
-            <div class="comp-badge">ANTI-HERO ROMANCE</div>
-            <div class="comp-timer"><i data-lucide="clock" style="width: 14px; height: 14px;"></i> 91 Days Left</div>
-            <h4 class="comp-title">Anti-Hero Love Stories Challenge</h4>
-            <p class="comp-date"><i data-lucide="calendar" style="width: 14px; height: 14px;"></i> 1 Jul 2026 – 31 Dec 2026</p>
-            <div class="comp-footer">
-              <div>
-                <div class="comp-label">Prize Pool</div>
-                <div class="comp-prize">₹5,000</div>
+          @forelse($liveCompetitions ?? [] as $comp)
+            <div class="competition-card" style="background-image: linear-gradient(135deg, rgba(13,5,7,0.88), rgba(124,58,237,0.55)), url('{{ $comp->cover_image ? asset($comp->cover_image) : asset('assets/covers/vanjathin_madiyil.svg') }}');">
+              <div class="comp-badge">{{ $comp->badge_text ?: ($comp->category?->name ?? 'COMPETITION') }}</div>
+              <div class="comp-timer"><i data-lucide="clock" style="width: 14px; height: 14px;"></i> {{ $comp->daysLeftLabel() }}</div>
+              <h4 class="comp-title">{{ $comp->title }}</h4>
+              <p class="comp-date">
+                <i data-lucide="calendar" style="width: 14px; height: 14px;"></i>
+                {{ $comp->start_date ? $comp->start_date->format('j M Y') : 'Ongoing' }}
+                @if($comp->end_date) – {{ $comp->end_date->format('j M Y') }} @endif
+              </p>
+              <div class="comp-footer">
+                <div>
+                  <div class="comp-label">Prize Pool • {{ $comp->participants_count ?? 0 }} Participants</div>
+                  <div class="comp-prize">{{ $comp->prize_pool ?: 'TBA' }}</div>
+                </div>
+                <a href="{{ route('competitions.show', $comp->slug) }}" class="action-btn btn-primary" style="padding: 0.5rem 1.2rem; text-decoration: none;">
+                  View Details
+                </a>
               </div>
-              <button class="action-btn btn-primary" onclick="alert('  (Details)');" style="padding: 0.5rem 1.2rem;">
-                View Details
-              </button>
             </div>
+          @empty
+            <div class="competition-card" style="background-image: linear-gradient(135deg, rgba(13,5,7,0.88), rgba(225,29,72,0.55)), url('{{ asset('assets/covers/vanjathin_madiyil.svg') }}');">
+              <div class="comp-badge">WRITING CONTESTS</div>
+              <div class="comp-timer"><i data-lucide="sparkles" style="width: 14px; height: 14px;"></i> Open</div>
+              <h4 class="comp-title">Submit Your Story to Upcoming Competitions</h4>
+              <p class="comp-date">Explore contests, rules, and entry requests.</p>
+              <div class="comp-footer">
+                <div>
+                  <div class="comp-label">Author Participation</div>
+                  <div class="comp-prize">Open</div>
+                </div>
+                <a href="{{ route('competitions.index') }}" class="action-btn btn-primary" style="padding: 0.5rem 1.2rem; text-decoration: none;">
+                  Explore
+                </a>
+              </div>
+            </div>
+          @endforelse
+        </div>
+      </section>
+
+      <!-- Story Rankings & Top Ranked Writers (2-Column Row) -->
+      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+        <!-- Left: Story Rankings -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem; box-shadow: var(--glass-shadow); min-width: 0; overflow: hidden;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap;">
+            <div class="section-title-group">
+              <i data-lucide="bar-chart-2" style="color: var(--accent-gold);"></i>
+              <h3 class="section-title" style="font-size: 1.25rem;">Story Rankings</h3>
+            </div>
+            <a href="{{ route('rankings.stories') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Rankings →</a>
           </div>
 
-          <!-- Contest Card 2 -->
-          <div class="competition-card" style="background-image: linear-gradient(135deg, rgba(4,13,10,0.85), rgba(16,185,129,0.6)), url('{{ asset('assets/covers/mazhaimugil.svg') }}');">
-            <div class="comp-badge" style="background: rgba(16, 185, 129, 0.25); color: #34d399;">HISTORICAL EPIC 2026</div>
-            <div class="comp-timer"><i data-lucide="clock" style="width: 14px; height: 14px;"></i> 45 Days Left</div>
-            <h4 class="comp-title">   2026</h4>
-            <p class="comp-date"><i data-lucide="calendar" style="width: 14px; height: 14px;"></i> 15 Aug 2026 – 15 Nov 2026</p>
-            <div class="comp-footer">
-              <div>
-                <div class="comp-label">Prize Pool</div>
-                <div class="comp-prize" style="color: #34d399;">₹10,000</div>
-              </div>
-              <button class="action-btn btn-primary" onclick="alert('  (Details)');" style="padding: 0.5rem 1.2rem;">
-                View Details
+          <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem;" id="home-ranking-tabs">
+            @foreach(['today' => 'Today', 'week' => 'This Week', 'month' => 'This Month', 'all' => 'All Time'] as $pKey => $pLabel)
+              <button type="button"
+                      class="pill-btn {{ $pKey === 'week' ? 'active' : '' }}"
+                      style="padding: 0.35rem 0.85rem; font-size: 0.8rem;"
+                      onclick="switchHomeRankingTab('{{ $pKey }}', this)">
+                {{ $pLabel }}
               </button>
-            </div>
+            @endforeach
           </div>
 
-          <!-- Contest Card 3 -->
-          <div class="competition-card" style="background-image: linear-gradient(135deg, rgba(5,11,20,0.85), rgba(37,99,235,0.6)), url('{{ asset('assets/covers/aadhi_mudhal.svg') }}');">
-            <div class="comp-badge" style="background: rgba(59, 130, 246, 0.25); color: #60a5fa;">SCI-FI FANTASY 2085</div>
-            <div class="comp-timer"><i data-lucide="clock" style="width: 14px; height: 14px;"></i> 60 Days Left</div>
-            <h4 class="comp-title">   </h4>
-            <p class="comp-date"><i data-lucide="calendar" style="width: 14px; height: 14px;"></i> 1 Sep 2026 – 30 Nov 2026</p>
-            <div class="comp-footer">
-              <div>
-                <div class="comp-label">Prize Pool</div>
-                <div class="comp-prize" style="color: #60a5fa;">₹7,500</div>
-              </div>
-              <button class="action-btn btn-primary" onclick="alert('  (Details)');" style="padding: 0.5rem 1.2rem;">
-                View Details
-              </button>
+          @foreach(['today', 'week', 'month', 'all'] as $pKey)
+            <div class="home-ranking-panel" data-ranking-period="{{ $pKey }}" style="display: {{ $pKey === 'week' ? 'grid' : 'none' }}; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; min-width: 0;">
+              @forelse(($storyRankings[$pKey] ?? collect()) as $rankedStory)
+                <a href="{{ route('frontend.post.show', $rankedStory->title_slug) }}"
+                   style="display: flex; align-items: center; gap: 0.85rem; padding: 0.65rem 0.85rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); text-decoration: none; color: inherit; min-width: 0; overflow: hidden;">
+                  <span style="font-weight: 800; font-size: 0.95rem; color: var(--accent-gold); width: 24px; flex-shrink: 0;">#{{ $rankedStory->rank }}</span>
+                  <div style="flex: 1; min-width: 0;">
+                    <div style="font-weight: 600; color: #fff; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $rankedStory->title }}</div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">By {{ $rankedStory->user?->name ?: ($rankedStory->user?->username ?: 'Admin') }}</div>
+                  </div>
+                  <span style="font-size: 0.82rem; font-weight: 700; color: var(--primary-light); flex-shrink: 0;">{{ number_format((int) $rankedStory->period_views) }}</span>
+                </a>
+              @empty
+                <div style="padding: 1.25rem; text-align: center; color: var(--text-muted); font-size: 0.88rem;">No views recorded for this period yet.</div>
+              @endforelse
             </div>
+          @endforeach
+        </div>
+
+        <!-- Right: Top Ranked Writers -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem; box-shadow: var(--glass-shadow); min-width: 0; overflow: hidden;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap;">
+            <div class="section-title-group">
+              <i data-lucide="award" style="color: var(--primary-light);"></i>
+              <h3 class="section-title" style="font-size: 1.25rem;">Top Ranked Writers</h3>
+            </div>
+            <a href="{{ route('rankings.writers') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Writers →</a>
+          </div>
+
+          <div style="display: grid; gap: 0.75rem;">
+            @forelse($topWriters ?? [] as $wRow)
+              @php
+                $wUser = $wRow->user;
+                $wAvatar = !empty($wUser->avatar) && file_exists(public_path($wUser->avatar)) ? asset($wUser->avatar) : asset('assets/covers/ponniyin_selvan.svg');
+              @endphp
+              <a href="{{ route('frontend.author.profile', $wRow->profile_slug) }}"
+                 style="display: flex; align-items: center; gap: 0.85rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); text-decoration: none; color: inherit;">
+                <span style="font-weight: 800; color: var(--accent-gold); width: 24px;">#{{ $wRow->rank }}</span>
+                <img src="{{ $wAvatar }}" alt="{{ $wUser->name ?: $wUser->username }}" style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover;">
+                <div style="flex: 1; min-width: 0;">
+                  <div style="font-weight: 700; color: #fff; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $wUser->name ?: $wUser->username }}</div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);">{{ $wRow->stories_count }} Stories • {{ number_format($wRow->total_views) }} Views</div>
+                </div>
+                <span style="font-size: 0.78rem; font-weight: 700; color: #fbbf24;">{{ number_format($wRow->xp) }} XP</span>
+              </a>
+            @empty
+              <div style="padding: 1.25rem; text-align: center; color: var(--text-muted); font-size: 0.88rem;">No ranked writers yet.</div>
+            @endforelse
           </div>
         </div>
       </section>
@@ -173,8 +235,11 @@
         <div class="section-header">
           <div class="section-title-group">
             <i data-lucide="trending-up"></i>
-            <h3 class="section-title">  (Trending Novels)</h3>
+            <h3 class="section-title">Trending Stories</h3>
           </div>
+          <a href="{{ route('rankings.stories') }}" class="action-btn" style="text-decoration: none;">
+            <span>Story Rankings</span> <i data-lucide="arrow-right"></i>
+          </a>
         </div>
 
         <div class="novels-grid" id="novels-grid-container">
@@ -182,56 +247,103 @@
         </div>
       </section>
 
-      <!-- Reader Voices Section (Papr.space style) -->
-      <section class="voices-section">
-        <div class="section-header">
-          <div class="section-title-group">
-            <i data-lucide="message-square"></i>
-            <h3 class="section-title">  (Reader Voices)</h3>
+      <!-- Competition Reviews & Discussions (2-Column Row) -->
+      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+            <div class="section-title-group">
+              <i data-lucide="star" style="color: var(--accent-gold);"></i>
+              <h3 class="section-title" style="font-size: 1.25rem;">Competition Reviews</h3>
+            </div>
+            <a href="{{ route('competitions.reviews') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Reviews →</a>
+          </div>
+          <div style="display: grid; gap: 0.75rem;">
+            @forelse($recentReviews ?? [] as $rev)
+              <div style="padding: 0.85rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass);">
+                <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.25rem;">
+                  <strong style="color: #fff;">{{ $rev->user?->name ?: $rev->user?->username }}</strong>
+                  <span style="color: #fbbf24;">★ {{ $rev->rating }}/5</span>
+                </div>
+                <p style="margin: 0; font-size: 0.84rem; color: var(--text-muted);">{{ \Illuminate\Support\Str::limit($rev->review_text, 110) }}</p>
+              </div>
+            @empty
+              <div style="padding: 1rem; color: var(--text-muted); font-size: 0.88rem;">Where feedback matters! Be the first to review a competition.</div>
+            @endforelse
           </div>
         </div>
 
-        <div class="voices-carousel">
-          <div class="voice-card">
-            <div class="voice-header">
-              <div class="avatar-img">VS</div>
-              <div class="user-info">
-                <h5>  (Viya Sri)</h5>
-                <p>24  </p>
-              </div>
+        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+            <div class="section-title-group">
+              <i data-lucide="message-square" style="color: var(--primary-light);"></i>
+              <h3 class="section-title" style="font-size: 1.25rem;">Discussions</h3>
             </div>
-            <p class="quote-text">
-              "     16 ! 3D     ."
-            </p>
+            <a href="{{ route('discussions.index') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Discussions →</a>
           </div>
-
-          <div class="voice-card">
-            <div class="voice-header">
-              <div class="avatar-img" style="background: linear-gradient(135deg, var(--secondary), var(--accent-gold));">NK</div>
-              <div class="user-info">
-                <h5> </h5>
-                <p>1   </p>
-              </div>
-            </div>
-            <p class="quote-text">
-              "         !   ."
-            </p>
-          </div>
-
-          <div class="voice-card">
-            <div class="voice-header">
-              <div class="avatar-img" style="background: linear-gradient(135deg, var(--accent-rose), var(--primary));">AR</div>
-              <div class="user-info">
-                <h5> </h5>
-                <p>3   </p>
-              </div>
-            </div>
-            <p class="quote-text">
-              "  3D         ."
-            </p>
+          <div style="display: grid; gap: 0.75rem;">
+            @forelse($recentDiscussions ?? [] as $topic)
+              <a href="{{ route('discussions.show', $topic->slug) }}"
+                 style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.85rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); text-decoration: none; color: inherit;">
+                <span style="font-weight: 600; color: #fff; font-size: 0.9rem;">{{ $topic->title }}</span>
+                <span style="font-size: 0.78rem; color: var(--primary-light); flex-shrink: 0;">{{ $topic->replies_count }} Replies</span>
+              </a>
+            @empty
+              <div style="padding: 1rem; color: var(--text-muted); font-size: 0.88rem;">Join the community discussions on stories and competitions.</div>
+            @endforelse
           </div>
         </div>
       </section>
+
+      <!-- Regular Stories & Competition Stories -->
+      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+            <h3 class="section-title" style="font-size: 1.2rem; margin: 0;">Regular Stories</h3>
+            <a href="{{ route('stories.regular') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All →</a>
+          </div>
+          <div style="display: grid; gap: 0.65rem;">
+            @forelse(($regularStories ?? collect())->take(5) as $rStory)
+              <a href="{{ route('frontend.post.show', $rStory->title_slug) }}" style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.03); text-decoration: none; color: #fff; font-size: 0.9rem;">
+                <span style="font-weight: 600;">{{ $rStory->title }}</span>
+                <span style="font-size: 0.76rem; color: var(--text-muted);">{{ number_format((int) $rStory->pageviews) }} Views</span>
+              </a>
+            @empty
+              <div style="color: var(--text-muted); font-size: 0.88rem;">No regular stories yet.</div>
+            @endforelse
+          </div>
+        </div>
+
+        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+            <h3 class="section-title" style="font-size: 1.2rem; margin: 0;">Competition Stories</h3>
+            <a href="{{ route('competitions.stories') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All →</a>
+          </div>
+          <div style="display: grid; gap: 0.65rem;">
+            @forelse(($competitionStories ?? collect())->take(5) as $cEntry)
+              @if($cEntry->post)
+                <a href="{{ route('frontend.post.show', $cEntry->post->title_slug) }}" style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.03); text-decoration: none; color: #fff; font-size: 0.9rem;">
+                  <span style="font-weight: 600;">{{ $cEntry->post->title }}</span>
+                  <span style="font-size: 0.74rem; color: #f43f5e;">{{ $cEntry->competition?->title }}</span>
+                </a>
+              @endif
+            @empty
+              <div style="color: var(--text-muted); font-size: 0.88rem;">No competition stories approved yet.</div>
+            @endforelse
+          </div>
+        </div>
+      </section>
+
+      <script>
+        function switchHomeRankingTab(period, btn) {
+          document.querySelectorAll('#home-ranking-tabs .pill-btn').forEach(function (el) {
+            el.classList.remove('active');
+          });
+          if (btn) btn.classList.add('active');
+          document.querySelectorAll('.home-ranking-panel').forEach(function (panel) {
+            panel.style.display = panel.getAttribute('data-ranking-period') === period ? 'grid' : 'none';
+          });
+        }
+      </script>
 
     </main>
 
@@ -295,14 +407,34 @@
             </ul>
           </div>
 
-          <!-- Column 3: Quick Features -->
+          <!-- Column 3: Important Links -->
           <div class="footer-col">
-            <h4 class="footer-col-title"> </h4>
+            <h4 class="footer-col-title">Important Links</h4>
             <ul class="footer-links">
-              <li><a href="#" onclick="openStudioModal(); return false;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-gold); margin-right: 6px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg> 3D Author Studio</a></li>
-              <li><a href="#" onclick="openReaderModal('ponniyin-selvan'); return false;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-light); margin-right: 6px;"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H3a1 1 0 0 1-1-1v-5a9 9 0 0 1 18 0v5a1 1 0 0 1-1 1h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>    (Audio)</a></li>
-              <li><a href="#" onclick="openReaderModal('ponniyin-selvan'); return false;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-gold); margin-right: 6px;"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>   3D</a></li>
-              <li><a href="#" onclick="openReaderModal('en-mogath-theeye'); return false;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-light); margin-right: 6px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>   </a></li>
+              <li><a href="{{ route('competitions.index') }}">Competitions</a></li>
+              <li><a href="{{ route('competitions.winners') }}">Winners</a></li>
+              <li><a href="{{ route('rankings.stories') }}">Story Rankings</a></li>
+              <li><a href="{{ route('rankings.writers') }}">Writer Rankings</a></li>
+              <li><a href="{{ route('writers.index') }}">Our Writers</a></li>
+              <li><a href="{{ route('discussions.index') }}">Discussions</a></li>
+              @php
+                $hardcodedFooterSlugs = ['competitions', 'competition-winners', 'story-rankings', 'writer-rankings', 'writers', 'discussions'];
+                $hardcodedFooterTitles = ['competitions', 'winners', 'story rankings', 'writer rankings', 'our writers', 'discussions'];
+                $seenFooterSlugs = [];
+              @endphp
+              @foreach($footerPages ?? [] as $fPage)
+                @php
+                  $fSlug = strtolower((string) $fPage->slug);
+                  $fTitle = strtolower(trim((string) $fPage->title));
+                  $isDuplicate = in_array($fSlug, $hardcodedFooterSlugs, true)
+                      || in_array($fTitle, $hardcodedFooterTitles, true)
+                      || isset($seenFooterSlugs[$fSlug]);
+                  $seenFooterSlugs[$fSlug] = true;
+                @endphp
+                @if (!$isDuplicate)
+                  <li><a href="{{ route('frontend.page.show', $fPage->slug) }}">{{ $fPage->title }}</a></li>
+                @endif
+              @endforeach
             </ul>
           </div>
 

@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Post;
+use App\Services\NavigationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
@@ -43,7 +46,7 @@ class CategoryController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:200',
             'name_slug' => 'nullable|string|max:200',
-            'lang_id' => 'nullable|integer',
+            'lang_id' => ['nullable', 'integer', Rule::in(array_keys(NavigationService::getLanguages()))],
             'description' => 'nullable|string|max:500',
             'keywords' => 'nullable|string|max:500',
             'color' => 'required|string|max:200',
@@ -98,7 +101,7 @@ class CategoryController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:200',
             'name_slug' => 'nullable|string|max:200',
-            'lang_id' => 'nullable|integer',
+            'lang_id' => ['nullable', 'integer', Rule::in(array_keys(NavigationService::getLanguages()))],
             'description' => 'nullable|string|max:500',
             'keywords' => 'nullable|string|max:500',
             'color' => 'required|string|max:200',
@@ -175,17 +178,25 @@ class CategoryController extends Controller
             'parent_id' => 'required|integer|exists:categories,id',
             'name' => 'required|string|max:200',
             'name_slug' => 'nullable|string|max:200',
-            'lang_id' => 'nullable|integer',
+            'lang_id' => ['nullable', 'integer', Rule::in(array_keys(NavigationService::getLanguages()))],
             'description' => 'nullable|string|max:500',
             'keywords' => 'nullable|string|max:500',
-
         ]);
 
         $parent = Category::findOrFail($validated['parent_id']);
+        $langId = (int) ($validated['lang_id'] ?? $parent->lang_id ?? 1);
+
+        if ((int) $parent->parent_id !== 0) {
+            return back()->withErrors(['parent_id' => 'Subcategories can only be assigned to a top-level parent category.'])->withInput();
+        }
+        if ((int) $parent->lang_id !== $langId) {
+            return back()->withErrors(['parent_id' => 'Parent category and subcategory must belong to the same language.'])->withInput();
+        }
+
         $slug = Category::generateSlug($request->input('name_slug'), $request->input('name'));
 
         Category::create([
-            'lang_id' => $validated['lang_id'] ?? 1,
+            'lang_id' => $langId,
             'name' => $validated['name'],
             'name_slug' => $slug,
             'parent_id' => $parent->id,
@@ -193,7 +204,6 @@ class CategoryController extends Controller
             'keywords' => $validated['keywords'] ?? null,
             'color' => $parent->color, // Subcategory automatically inherits parent color!
             'block_type' => null,
-
         ]);
 
         Category::resetCacheDataOnChange();
@@ -225,17 +235,28 @@ class CategoryController extends Controller
             'parent_id' => 'required|integer|exists:categories,id',
             'name' => 'required|string|max:200',
             'name_slug' => 'nullable|string|max:200',
-            'lang_id' => 'nullable|integer',
+            'lang_id' => ['nullable', 'integer', Rule::in(array_keys(NavigationService::getLanguages()))],
             'description' => 'nullable|string|max:500',
             'keywords' => 'nullable|string|max:500',
-
         ]);
 
         $parent = Category::findOrFail($validated['parent_id']);
+        $langId = (int) ($validated['lang_id'] ?? $category->lang_id ?? 1);
+
+        if ((int) $parent->id === (int) $category->id) {
+            return back()->withErrors(['parent_id' => 'A category cannot be assigned as its own parent.'])->withInput();
+        }
+        if ((int) $parent->parent_id !== 0) {
+            return back()->withErrors(['parent_id' => 'Subcategories can only be assigned to a top-level parent category.'])->withInput();
+        }
+        if ((int) $parent->lang_id !== $langId) {
+            return back()->withErrors(['parent_id' => 'Parent category and subcategory must belong to the same language.'])->withInput();
+        }
+
         $slug = Category::generateSlug($request->input('name_slug'), $request->input('name'), $category->id);
 
         $category->update([
-            'lang_id' => $validated['lang_id'] ?? $category->lang_id ?? 1,
+            'lang_id' => $langId,
             'name' => $validated['name'],
             'name_slug' => $slug,
             'parent_id' => $parent->id,
@@ -243,7 +264,6 @@ class CategoryController extends Controller
             'keywords' => $validated['keywords'] ?? null,
             'color' => $parent->color, // Inherit parent color
             'block_type' => null,
-
         ]);
 
         Category::resetCacheDataOnChange();
@@ -258,9 +278,17 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         // 1. Subcategory Check: cannot delete if it has child subcategories
-        $hasSubcategories = Category::where('parent_id', $category->id)->count() > 0;
+        $hasSubcategories = Category::where('parent_id', $category->id)->exists();
         if ($hasSubcategories) {
             return back()->with('error', 'Delete the subcategories before deleting this category.');
+        }
+
+        // 2. Attached Stories Check: cannot delete if any post references this category or subcategory
+        $hasPosts = Post::where('category_id', $category->id)
+            ->orWhere('subcategory_id', $category->id)
+            ->exists();
+        if ($hasPosts) {
+            return back()->with('error', 'Cannot delete this category because stories are attached to it. Reassign or remove those stories first.');
         }
 
         $categoryName = $category->name;
@@ -279,6 +307,10 @@ class CategoryController extends Controller
      */
     public function getSubCategories(Request $request)
     {
+        if (!checkUserPermission('add_post') && !checkUserPermission('manage_all_posts') && !checkUserPermission('manage_categories')) {
+            abort(403, 'Unauthorized.');
+        }
+
         $parentId = $request->input('parent_id');
         $subcategories = Category::where('parent_id', $parentId)
             ->orderBy('category_order', 'asc')
@@ -302,6 +334,10 @@ class CategoryController extends Controller
      */
     public function getParentCategoriesByLang(Request $request)
     {
+        if (!checkUserPermission('add_post') && !checkUserPermission('manage_all_posts') && !checkUserPermission('manage_categories')) {
+            abort(403, 'Unauthorized.');
+        }
+
         $langId = $request->input('lang_id', 1);
         $categories = Category::parents($langId)->get(['id', 'name', 'color', 'block_type']);
 

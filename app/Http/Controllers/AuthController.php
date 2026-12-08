@@ -2,11 +2,81 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    /**
+     * Show the public registration form.
+     */
+    public function showSignupForm()
+    {
+        if (Auth::check()) {
+            return checkUserPermission('admin_panel_access', Auth::user())
+                ? redirect()->route('dashboard')
+                : redirect()->route('home');
+        }
+
+        return view('pages.auth.signup', [
+            'title' => 'Sign Up',
+        ]);
+    }
+
+    /**
+     * Register a new active reader account (role = user).
+     */
+    public function register(Request $request)
+    {
+        if (Auth::check()) {
+            return checkUserPermission('admin_panel_access', Auth::user())
+                ? redirect()->route('dashboard')
+                : redirect()->route('home');
+        }
+
+        $cleanFname = trim(strip_tags((string) $request->input('fname')));
+        $cleanLname = trim(strip_tags((string) $request->input('lname')));
+        $cleanEmail = strtolower(trim((string) $request->input('email')));
+
+        $request->merge([
+            'fname' => $cleanFname,
+            'lname' => $cleanLname,
+            'email' => $cleanEmail,
+        ]);
+
+        $validated = $request->validate([
+            'fname' => ['required', 'string', 'max:100'],
+            'lname' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6', 'max:255'],
+        ]);
+
+        $fullName = trim($validated['fname'] . ' ' . $validated['lname']);
+        $baseUsername = Str::slug($fullName, '_') ?: 'reader';
+        $username = substr($baseUsername, 0, 80);
+        $counter = 1;
+        while (User::where('username', $username)->exists()) {
+            $username = substr($baseUsername, 0, 70) . '_' . $counter++;
+        }
+
+        $user = User::create([
+            'name' => $fullName,
+            'username' => $username,
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'role' => User::ROLE_USER,
+            'status' => User::STATUS_ACTIVE,
+            'slug' => User::generateUniqueSlug($fullName),
+        ]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('home')->with('success', 'Welcome! Your account has been created.');
+    }
+
     /**
      * Show the login form.
      */

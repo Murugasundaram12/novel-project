@@ -1461,6 +1461,11 @@
                     toolbar: 'undo redo | blocks | bold italic underline forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | removeformat | link image media | table code preview fullscreen',
                     toolbar_sticky: false,
                     toolbar_mode: 'wrap',
+                    paste_as_text: false,
+                    paste_data_images: false,
+                    paste_webkit_styles: 'none',
+                    paste_merge_formats: true,
+                    convert_urls: false,
                     content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; }',
                     branding: false
                 });
@@ -1487,6 +1492,11 @@
             toolbar: 'fullscreen code preview | undo redo | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist | forecolor backcolor removeformat | image media link unlink',
             toolbar_sticky: false,
             toolbar_mode: 'wrap',
+            paste_as_text: false,
+            paste_data_images: false,
+            paste_webkit_styles: 'none',
+            paste_merge_formats: true,
+            convert_urls: false,
             content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; }',
             branding: false,
             promotion: false

@@ -28,7 +28,8 @@ class NavigationController extends Controller
      */
     public function index(Request $request): View
     {
-        $langId = (int) $request->input('lang', 1);
+        $requestedLang = (int) $request->input('lang', 1);
+        $langId = NavigationService::isValidLanguageId($requestedLang) ? $requestedLang : 1;
         $settings = GeneralSetting::getSettings();
         $menuTree = $this->navigationService->getMenuTree($langId, false);
         $parentMenus = $this->navigationService->getAvailableParentMenus($langId);
@@ -125,16 +126,39 @@ class NavigationController extends Controller
             'title' => 'required|string|max:500',
             'link' => 'nullable|string|max:1000',
             'parent_id' => 'nullable|integer|min:0',
+            'parent_type' => 'nullable|string|in:category,subcategory,page,link',
             'page_order' => 'nullable|integer|min:1',
             'visibility' => 'required|in:0,1',
         ]);
 
+        if (!in_array($type, ['link', 'page', 'category', 'subcategory'], true)) {
+            return response()->json(['success' => false, 'message' => 'Invalid item type.'], 400);
+        }
+
+        $parentId = (int) ($validated['parent_id'] ?? 0);
+        $parentType = $validated['parent_type'] ?? null;
+
         if ($type === 'link' || $type === 'page') {
             $page = Page::findOrFail($id);
+
+            $hierarchyError = $this->navigationService->validateParentAssignment(
+                $type,
+                $page->id,
+                $parentId,
+                (int) $page->lang_id,
+                $parentType
+            );
+            if ($hierarchyError !== null) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => $hierarchyError, 'errors' => ['parent_id' => [$hierarchyError]]], 422);
+                }
+                return back()->withErrors(['parent_id' => $hierarchyError])->withInput();
+            }
+
             $page->update([
                 'title' => $validated['title'],
                 'link' => $type === 'link' ? ($validated['link'] ?? '#') : $page->link,
-                'parent_id' => $validated['parent_id'] ?? 0,
+                'parent_id' => $parentId,
                 'page_order' => $validated['page_order'] ?? $page->page_order,
                 'visibility' => (int) $validated['visibility'],
             ]);
@@ -143,22 +167,35 @@ class NavigationController extends Controller
                 return response()->json(['success' => true, 'message' => 'Menu item updated successfully.']);
             }
             return back()->with('success', 'Menu item updated successfully.');
-        } elseif ($type === 'category' || $type === 'subcategory') {
-            $cat = Category::findOrFail($id);
-            $cat->update([
-                'name' => $validated['title'],
-                'parent_id' => $validated['parent_id'] ?? $cat->parent_id,
-                'category_order' => $validated['page_order'] ?? $cat->category_order,
-                'show_on_menu' => (int) $validated['visibility'],
-            ]);
-
-            if ($request->ajax() || $request->wantsJson()) {
-                return response()->json(['success' => true, 'message' => 'Category updated successfully.']);
-            }
-            return back()->with('success', 'Category updated successfully.');
         }
 
-        return response()->json(['success' => false, 'message' => 'Invalid item type.'], 400);
+        $cat = Category::findOrFail($id);
+
+        $hierarchyError = $this->navigationService->validateParentAssignment(
+            $type,
+            $cat->id,
+            $parentId,
+            (int) $cat->lang_id,
+            $parentType
+        );
+        if ($hierarchyError !== null) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $hierarchyError, 'errors' => ['parent_id' => [$hierarchyError]]], 422);
+            }
+            return back()->withErrors(['parent_id' => $hierarchyError])->withInput();
+        }
+
+        $cat->update([
+            'name' => $validated['title'],
+            'parent_id' => $parentId,
+            'category_order' => $validated['page_order'] ?? $cat->category_order,
+            'show_on_menu' => (int) $validated['visibility'],
+        ]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Category updated successfully.']);
+        }
+        return back()->with('success', 'Category updated successfully.');
     }
 
     /**
@@ -210,22 +247,22 @@ class NavigationController extends Controller
     public function sort(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'items' => 'required|array',
+            'items' => 'required|array|min:1',
         ]);
 
-        $success = $this->navigationService->updateSortOrder($validated['items']);
+        $result = $this->navigationService->validateAndApplySortOrder($validated['items']);
 
-        if ($success) {
+        if ($result['valid']) {
             return response()->json([
                 'success' => true,
-                'message' => 'Navigation order updated successfully.',
+                'message' => $result['message'],
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Failed to update menu order. Please try again.',
-        ], 500);
+            'message' => $result['message'],
+        ], 422);
     }
 
     /**
@@ -287,9 +324,14 @@ class NavigationController extends Controller
         $success = $this->navigationService->toggleVisibility($validated['type'], (int) $validated['id'], $newVis);
 
         if ($success) {
+            $currentVisibility = in_array($validated['type'], ['category', 'subcategory'], true)
+                ? (int) (Category::find((int) $validated['id'])?->show_on_menu ?? 0)
+                : (int) (Page::find((int) $validated['id'])?->visibility ?? 0);
+
             return response()->json([
                 'success' => true,
-                'message' => 'Visibility updated successfully.',
+                'visibility' => $currentVisibility,
+                'message' => $currentVisibility === 1 ? 'Item is now visible on menu.' : 'Item hidden from menu.',
             ]);
         }
 

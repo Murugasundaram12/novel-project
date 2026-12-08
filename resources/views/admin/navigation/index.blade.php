@@ -339,6 +339,26 @@
     const MENU_LIMIT_URL = '{{ route("admin.navigation.menu-limit") }}';
     const VISIBILITY_URL = '{{ route("admin.navigation.visibility") }}';
 
+    const EYE_VISIBLE_SVG = '<svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>';
+    const EYE_HIDDEN_SVG = '<svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"></path></svg>';
+
+    function showNavToast(message, isError = false) {
+        let container = document.getElementById('nav-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'nav-toast-container';
+            container.style.cssText = 'position:fixed;top:84px;right:24px;z-index:999999;display:flex;flex-direction:column;gap:8px;max-width:360px;';
+            document.body.appendChild(container);
+        }
+        const toast = document.createElement('div');
+        toast.style.cssText = isError
+            ? 'background:#fef2f2;color:#991b1b;border:1px solid #fecaca;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.12);'
+            : 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.12);';
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 2600);
+    }
+
     // 1. Initialize SortableJS on Root and Sub-lists
     document.addEventListener('DOMContentLoaded', function () {
         initSortableLists();
@@ -458,21 +478,15 @@
             },
             body: JSON.stringify({ show_home_link: isChecked ? 1 : 0 })
         })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                Swal.mixin({
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 2000
-                }).fire({
-                    icon: 'success',
-                    title: isChecked ? 'Home menu link enabled' : 'Home menu link disabled'
-                });
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (ok && data.success) {
+                showNavToast(isChecked ? 'Home menu link enabled.' : 'Home menu link hidden.');
+            } else {
+                showNavToast(data.message || 'Failed to update Home link setting.', true);
             }
         })
-        .catch(err => console.error(err));
+        .catch(() => showNavToast('Failed to update Home link setting.', true));
     }
 
     // 4. Submit Menu Limit Form (AJAX)
@@ -492,26 +506,20 @@
             },
             body: JSON.stringify({ menu_limit: limitVal })
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
             btn.disabled = false;
             btn.innerText = 'Save Menu Limit';
-            if (data.success) {
-                Swal.mixin({
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 2500
-                }).fire({
-                    icon: 'success',
-                    title: `Menu limit updated to ${data.menu_limit} items`
-                });
+            if (ok && data.success) {
+                showNavToast(`Menu limit updated to ${data.menu_limit} items.`);
+            } else {
+                showNavToast(data.message || 'Failed to update menu limit.', true);
             }
         })
-        .catch(err => {
+        .catch(() => {
             btn.disabled = false;
             btn.innerText = 'Save Menu Limit';
-            Swal.fire('Error', 'Failed to update menu limit.', 'error');
+            showNavToast('Failed to update menu limit.', true);
         });
     }
 
@@ -565,30 +573,28 @@
             },
             body: JSON.stringify({ type: type, id: id })
         })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (ok && data.success) {
+                const isVisible = Number(data.visibility) === 1;
                 const node = document.querySelector(`.menu-node-item[data-id="${id}"][data-type="${type}"]`);
                 if (node) {
-                    node.classList.toggle('opacity-50');
+                    node.classList.remove('opacity-50');
+                    node.classList.toggle('opacity-60', !isVisible);
                     const visBtn = node.querySelector('.btn-toggle-vis');
                     if (visBtn) {
-                        visBtn.classList.toggle('text-emerald-500');
-                        visBtn.classList.toggle('text-gray-400');
+                        visBtn.classList.toggle('text-emerald-500', isVisible);
+                        visBtn.classList.toggle('text-gray-400', !isVisible);
+                        visBtn.innerHTML = isVisible ? EYE_VISIBLE_SVG : EYE_HIDDEN_SVG;
+                        visBtn.title = isVisible ? 'Visible on menu (Click to hide)' : 'Hidden (Click to show)';
                     }
                 }
-                Swal.mixin({
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 1800
-                }).fire({
-                    icon: 'success',
-                    title: 'Visibility updated'
-                });
+                showNavToast(data.message || (isVisible ? 'Item is now visible on menu.' : 'Item hidden from menu.'));
+            } else {
+                showNavToast(data.message || 'Could not update visibility.', true);
             }
         })
-        .catch(err => console.error(err));
+        .catch(() => showNavToast('Could not update visibility.', true));
     }
 
     // 7. Edit Modal Handlers

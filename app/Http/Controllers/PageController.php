@@ -13,7 +13,10 @@ class PageController extends Controller
      */
     public function show(string $slug): View
     {
-        $page = Page::visible()->where('slug', $slug)->firstOrFail();
+        $page = Page::visible()
+            ->staticPages()
+            ->where('slug', $slug)
+            ->firstOrFail();
 
         return view('frontend.page.show', [
             'page' => $page,

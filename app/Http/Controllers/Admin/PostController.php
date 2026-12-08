@@ -15,6 +15,7 @@ use App\Models\PostQuizQuestion;
 use App\Models\PostQuizResult;
 use App\Models\SortedListItem;
 use App\Models\Tag;
+use App\Services\HtmlSanitizerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,10 @@ class PostController extends Controller
      */
     public function indexFormats()
     {
+        if (!checkUserPermission('add_post')) {
+            abort(403, 'Unauthorized. Missing add_post permission.');
+        }
+
         $settings = GeneralSetting::getSettings();
 
         $formats = [
@@ -99,6 +104,30 @@ class PostController extends Controller
      */
     public function index(Request $request)
     {
+        if (!checkUserPermission('add_post') && !checkUserPermission('manage_own_posts') && !checkUserPermission('manage_all_posts')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $baseQuery = Post::query();
+        if (!checkUserPermission('manage_all_posts')) {
+            $baseQuery->where('user_id', Auth::id());
+        }
+
+        $counts = [
+            'all' => (clone $baseQuery)->count(),
+            'published' => (clone $baseQuery)->where('status', 1)->where('visibility', 1)->where('is_scheduled', 0)->count(),
+            'pending' => (clone $baseQuery)->where('status', 1)->where('visibility', 0)->where('is_scheduled', 0)->count(),
+            'drafts' => (clone $baseQuery)->where('status', 0)->count(),
+            'scheduled' => (clone $baseQuery)->where('status', 1)->where('is_scheduled', 1)->count(),
+            'featured' => (clone $baseQuery)->where('is_featured', 1)->count(),
+            'slider' => (clone $baseQuery)->where('is_slider', 1)->count(),
+        ];
+
+        $filter = $request->input('filter', 'all');
+        if (!in_array($filter, ['all', 'published', 'pending', 'drafts', 'scheduled', 'featured', 'slider'], true)) {
+            $filter = 'all';
+        }
+
         $query = Post::with(['category', 'user'])
             ->orderBy('id', 'desc');
 
@@ -106,6 +135,16 @@ class PostController extends Controller
         if (!checkUserPermission('manage_all_posts')) {
             $query->where('user_id', Auth::id());
         }
+
+        match ($filter) {
+            'published' => $query->where('status', 1)->where('visibility', 1)->where('is_scheduled', 0),
+            'pending' => $query->where('status', 1)->where('visibility', 0)->where('is_scheduled', 0),
+            'drafts' => $query->where('status', 0),
+            'scheduled' => $query->where('status', 1)->where('is_scheduled', 1),
+            'featured' => $query->where('is_featured', 1),
+            'slider' => $query->where('is_slider', 1),
+            default => null,
+        };
 
         if ($request->filled('q')) {
             $q = $request->input('q');
@@ -134,6 +173,8 @@ class PostController extends Controller
             'title' => 'Posts',
             'posts' => $posts,
             'categories' => $categories,
+            'filter' => $filter,
+            'counts' => $counts,
         ]);
     }
 
@@ -189,6 +230,7 @@ class PostController extends Controller
         }
 
         return DB::transaction(function () use ($request) {
+            $sanitizer = app(HtmlSanitizerService::class);
             $validated = $request->validated();
 
             // 1. Generate unique slug
@@ -215,6 +257,7 @@ class PostController extends Controller
             }
 
             // 5. Create Post
+            $canManageAllPosts = checkUserPermission('manage_all_posts');
             $post = Post::create([
                 'lang_id' => $validated['lang_id'] ?? 1,
                 'title' => $validated['title'],
@@ -225,7 +268,7 @@ class PostController extends Controller
                 'subcategory_id' => $validated['subcategory_id'] ?? null,
                 'user_id' => $ownerId,
                 'post_type' => $validated['post_type'],
-                'content' => $validated['content'] ?? null,
+                'content' => $sanitizer->sanitizeRichText($validated['content'] ?? null),
                 'image_big' => $imagePaths['big'] ?? null,
                 'image_default' => $imagePaths['default'] ?? null,
                 'image_slider' => $imagePaths['slider'] ?? null,
@@ -235,12 +278,14 @@ class PostController extends Controller
                 'image_description' => $validated['image_description'] ?? null,
                 'optional_url' => $validated['optional_url'] ?? null,
                 'need_auth' => $request->boolean('need_auth'),
-                'is_slider' => $request->boolean('is_slider'),
-                'is_featured' => $request->boolean('is_featured'),
-                'is_recommended' => $request->boolean('is_recommended'),
-                'is_breaking' => $request->boolean('is_breaking'),
+                'is_slider' => $canManageAllPosts && $request->boolean('is_slider'),
+                'is_featured' => $canManageAllPosts && $request->boolean('is_featured'),
+                'is_recommended' => $canManageAllPosts && $request->boolean('is_recommended'),
+                'is_breaking' => $canManageAllPosts && $request->boolean('is_breaking'),
                 'is_scheduled' => $isScheduled,
-                'visibility' => $request->has('visibility') ? (int)$request->input('visibility') : 1,
+                'visibility' => $canManageAllPosts
+                    ? ($request->has('visibility') ? (int)$request->input('visibility') : 1)
+                    : 1,
                 'show_right_column' => $request->has('show_right_column') ? (int)$request->input('show_right_column') : 1,
                 'show_item_numbers' => $request->has('show_item_numbers') ? 1 : 0,
                 'status' => $status,
@@ -273,24 +318,7 @@ class PostController extends Controller
 
             // 7. Save Downloadable Files
             if ($request->hasFile('post_files')) {
-                $uploadDir = public_path('uploads/posts/files');
-                if (!file_exists($uploadDir)) {
-                    @mkdir($uploadDir, 0777, true);
-                }
-                foreach ($request->file('post_files') as $file) {
-                    if ($file->isValid()) {
-                        $origName = $file->getClientOriginalName();
-                        $size = round($file->getSize() / 1024, 2) . ' KB';
-                        $filename = 'file_' . uniqid() . '_' . Str::slug(pathinfo($origName, PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-                        $file->move($uploadDir, $filename);
-                        PostFile::create([
-                            'post_id' => $post->id,
-                            'file_path' => 'uploads/posts/files/' . $filename,
-                            'file_name' => $origName,
-                            'file_size' => $size,
-                        ]);
-                    }
-                }
+                $this->storePostFiles($post, $request->file('post_files'));
             }
 
             // 8. Process Format-Specific Data
@@ -308,35 +336,15 @@ class PostController extends Controller
     {
         switch ($post->post_type) {
             case Post::FORMAT_VIDEO:
-                $videoPath = null;
-                if ($request->hasFile('video_file') && $request->file('video_file')->isValid()) {
-                    $uploadDir = public_path('uploads/posts/videos');
-                    if (!file_exists($uploadDir)) @mkdir($uploadDir, 0777, true);
-                    $filename = 'video_' . uniqid() . '.' . $request->file('video_file')->getClientOriginalExtension();
-                    $request->file('video_file')->move($uploadDir, $filename);
-                    $videoPath = 'uploads/posts/videos/' . $filename;
-                }
-                $post->update([
-                    'video_url' => $request->input('video_url'),
-                    'video_embed_code' => $request->input('video_embed_code'),
-                    'video_path' => $videoPath,
-                ]);
-                break;
-
             case Post::FORMAT_AUDIO:
-                if ($request->hasFile('audio_file') && $request->file('audio_file')->isValid()) {
-                    $uploadDir = public_path('uploads/posts/audios');
-                    if (!file_exists($uploadDir)) @mkdir($uploadDir, 0777, true);
-                    $filename = 'audio_' . uniqid() . '.' . $request->file('audio_file')->getClientOriginalExtension();
-                    $request->file('audio_file')->move($uploadDir, $filename);
-                    $post->update(['audio_path' => 'uploads/posts/audios/' . $filename]);
-                }
+                $this->syncVideoAndAudioMedia($post, $request, app(HtmlSanitizerService::class));
                 break;
 
             case Post::FORMAT_GALLERY:
                 if ($request->has('gallery_titles')) {
+                    $sanitizer = app(HtmlSanitizerService::class);
                     $uploadDir = public_path('uploads/posts/gallery');
-                    if (!file_exists($uploadDir)) @mkdir($uploadDir, 0777, true);
+                    if (!file_exists($uploadDir)) @mkdir($uploadDir, 0775, true);
 
                     $titles = $request->input('gallery_titles', []);
                     $descriptions = $request->input('gallery_descriptions', []);
@@ -348,7 +356,8 @@ class PostController extends Controller
                     foreach ($titles as $index => $itemTitle) {
                         $imgPath = $imageUrls[$index] ?? '';
                         if (isset($images[$index]) && $images[$index]->isValid()) {
-                            $fname = 'gal_' . uniqid() . '.' . $images[$index]->getClientOriginalExtension();
+                            $ext = strtolower($images[$index]->extension() ?: $images[$index]->getClientOriginalExtension() ?: 'jpg');
+                            $fname = 'gal_' . Str::uuid() . '.' . $ext;
                             $images[$index]->move($uploadDir, $fname);
                             $imgPath = 'uploads/posts/gallery/' . $fname;
                         }
@@ -356,7 +365,7 @@ class PostController extends Controller
                             GalleryItem::create([
                                 'post_id' => $post->id,
                                 'title' => $itemTitle,
-                                'description' => $descriptions[$index] ?? null,
+                                'description' => $sanitizer->sanitizeRichText($descriptions[$index] ?? null),
                                 'image_path' => $imgPath ?: 'images/cards/card-01.jpg',
                                 'image_description' => $imageDescriptions[$index] ?? null,
                                 'item_order' => isset($orders[$index]) ? (int)$orders[$index] : ($index + 1),
@@ -368,8 +377,9 @@ class PostController extends Controller
 
             case Post::FORMAT_SORTED_LIST:
                 if ($request->has('list_titles')) {
+                    $sanitizer = app(HtmlSanitizerService::class);
                     $uploadDir = public_path('uploads/posts/sorted_list');
-                    if (!file_exists($uploadDir)) @mkdir($uploadDir, 0777, true);
+                    if (!file_exists($uploadDir)) @mkdir($uploadDir, 0775, true);
 
                     $titles = $request->input('list_titles', []);
                     $contents = $request->input('list_contents', []);
@@ -381,7 +391,8 @@ class PostController extends Controller
                     foreach ($titles as $index => $itemTitle) {
                         $imgPath = $imageUrls[$index] ?? '';
                         if (isset($images[$index]) && $images[$index]->isValid()) {
-                            $fname = 'list_' . uniqid() . '.' . $images[$index]->getClientOriginalExtension();
+                            $ext = strtolower($images[$index]->extension() ?: $images[$index]->getClientOriginalExtension() ?: 'jpg');
+                            $fname = 'list_' . Str::uuid() . '.' . $ext;
                             $images[$index]->move($uploadDir, $fname);
                             $imgPath = 'uploads/posts/sorted_list/' . $fname;
                         }
@@ -389,7 +400,7 @@ class PostController extends Controller
                             SortedListItem::create([
                                 'post_id' => $post->id,
                                 'title' => $itemTitle,
-                                'content' => $contents[$index] ?? null,
+                                'content' => $sanitizer->sanitizeRichText($contents[$index] ?? null),
                                 'image_path' => $imgPath ?: 'images/cards/card-01.jpg',
                                 'image_description' => $imageDescriptions[$index] ?? null,
                                 'item_order' => isset($orders[$index]) ? (int)$orders[$index] : ($index + 1),
@@ -401,11 +412,12 @@ class PostController extends Controller
 
             case Post::FORMAT_TRIVIA_QUIZ:
             case Post::FORMAT_PERSONALITY_QUIZ:
+                $sanitizer = app(HtmlSanitizerService::class);
                 // 1. Process quiz results
                 $resultMap = [];
                 if ($request->has('quiz_result_titles')) {
                     $resUploadDir = public_path('uploads/posts/quiz/results');
-                    if (!file_exists($resUploadDir)) @mkdir($resUploadDir, 0777, true);
+                    if (!file_exists($resUploadDir)) @mkdir($resUploadDir, 0775, true);
 
                     $resTitles = $request->input('quiz_result_titles', []);
                     $resDescs = $request->input('quiz_result_descriptions', []);
@@ -418,7 +430,8 @@ class PostController extends Controller
                     foreach ($resTitles as $idx => $rTitle) {
                         $rImg = $resUrls[$idx] ?? null;
                         if (isset($resImgs[$idx]) && $resImgs[$idx]->isValid()) {
-                            $fn = 'qres_' . uniqid() . '.' . $resImgs[$idx]->getClientOriginalExtension();
+                            $ext = strtolower($resImgs[$idx]->extension() ?: $resImgs[$idx]->getClientOriginalExtension() ?: 'jpg');
+                            $fn = 'qres_' . Str::uuid() . '.' . $ext;
                             $resImgs[$idx]->move($resUploadDir, $fn);
                             $rImg = 'uploads/posts/quiz/results/' . $fn;
                         }
@@ -426,7 +439,7 @@ class PostController extends Controller
                             $qRes = PostQuizResult::create([
                                 'post_id' => $post->id,
                                 'result_title' => $rTitle ?: 'Result ' . ($idx + 1),
-                                'description' => $resDescs[$idx] ?? null,
+                                'description' => $sanitizer->sanitizeRichText($resDescs[$idx] ?? null),
                                 'image_path' => $rImg,
                                 'min_correct_count' => (int)($resMin[$idx] ?? 0),
                                 'max_correct_count' => (int)($resMax[$idx] ?? 0),
@@ -471,7 +484,7 @@ class PostController extends Controller
                         $question = PostQuizQuestion::create([
                             'post_id' => $post->id,
                             'question' => $qText ?: 'Question ' . ($qIdx + 1),
-                            'description' => $qDescriptions[$qIdx] ?? null,
+                            'description' => $sanitizer->sanitizeRichText($qDescriptions[$qIdx] ?? null),
                             'image_path' => $qImg,
                             'answer_format' => $qFormats[$qIdx] ?? 'small_boxes',
                             'question_order' => isset($qOrders[$qIdx]) ? (int)$qOrders[$qIdx] : ($qIdx + 1),
@@ -601,20 +614,49 @@ class PostController extends Controller
         }
 
         return DB::transaction(function () use ($request, $post) {
+            $sanitizer = app(HtmlSanitizerService::class);
             $validated = $request->validate([
                 'title' => 'required|string|max:500',
                 'title_slug' => 'nullable|string|max:500',
                 'summary' => 'nullable|string|max:1000',
                 'keywords' => 'nullable|string|max:500',
                 'lang_id' => 'nullable|integer',
-                'category_id' => 'nullable|integer',
-                'subcategory_id' => 'nullable|integer',
+                'category_id' => 'nullable|integer|exists:categories,id',
+                'subcategory_id' => [
+                    'nullable',
+                    'integer',
+                    'exists:categories,id',
+                    function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                        if ($value !== null && $value !== '') {
+                            $sub = Category::find((int) $value);
+                            $parentId = $request->input('category_id');
+                            if (!$sub || (int) $sub->parent_id <= 0 || ($parentId && (int) $sub->parent_id !== (int) $parentId)) {
+                                $fail('Selected subcategory does not belong to the chosen parent category.');
+                            }
+                        }
+                    },
+                ],
                 'content' => 'nullable|string',
                 'tags' => 'nullable|string|max:1000',
                 'optional_url' => 'nullable|url|max:1000',
                 'image_url' => 'nullable|url|max:1000',
                 'image_description' => 'nullable|string|max:500',
                 'main_image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+                'additional_images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+                'post_files.*' => 'nullable|file|mimes:pdf,doc,docx,txt,epub,zip|max:20480',
+                'video_url' => 'nullable|url|max:1000',
+                'video_embed_code' => [
+                    'nullable',
+                    'string',
+                    'max:2000',
+                    function (string $attribute, mixed $value, \Closure $fail) use ($sanitizer): void {
+                        if (is_string($value) && trim($value) !== '' && !$sanitizer->isApprovedVideoEmbed($value)) {
+                            $fail('Video embed code must be a valid HTTPS iframe from an approved provider (YouTube, Vimeo, or Dailymotion).');
+                        }
+                    },
+                ],
+                'video_file' => 'nullable|file|mimes:mp4,mov,avi,webm|max:51200',
+                'audio_file' => 'nullable|file|mimes:mp3,wav,ogg,m4a|max:30720',
                 'visibility' => 'nullable|boolean',
                 'show_right_column' => 'nullable|boolean',
                 'is_featured' => 'nullable|boolean',
@@ -629,6 +671,7 @@ class PostController extends Controller
 
             $slug = Post::generateSlug($request->input('title_slug'), $validated['title'], $post->id);
 
+            $canManageAllPosts = checkUserPermission('manage_all_posts');
             $updateData = [
                 'lang_id' => $validated['lang_id'] ?? $post->lang_id,
                 'title' => $validated['title'],
@@ -637,17 +680,17 @@ class PostController extends Controller
                 'keywords' => $validated['keywords'] ?? null,
                 'category_id' => $validated['category_id'] ?? null,
                 'subcategory_id' => $validated['subcategory_id'] ?? null,
-                'content' => $validated['content'] ?? null,
+                'content' => $sanitizer->sanitizeRichText($validated['content'] ?? null),
                 'image_url' => $validated['image_url'] ?? null,
                 'image_description' => $validated['image_description'] ?? null,
                 'optional_url' => $validated['optional_url'] ?? null,
                 'need_auth' => $request->boolean('need_auth'),
-                'is_slider' => $request->boolean('is_slider'),
-                'is_featured' => $request->boolean('is_featured'),
-                'is_recommended' => $request->boolean('is_recommended'),
-                'is_breaking' => $request->boolean('is_breaking'),
+                'is_slider' => $canManageAllPosts ? $request->boolean('is_slider') : $post->is_slider,
+                'is_featured' => $canManageAllPosts ? $request->boolean('is_featured') : $post->is_featured,
+                'is_recommended' => $canManageAllPosts ? $request->boolean('is_recommended') : $post->is_recommended,
+                'is_breaking' => $canManageAllPosts ? $request->boolean('is_breaking') : $post->is_breaking,
                 'is_scheduled' => $request->boolean('scheduled_post'),
-                'visibility' => $request->boolean('visibility', true),
+                'visibility' => $canManageAllPosts ? $request->boolean('visibility', (bool) $post->visibility) : $post->visibility,
                 'show_right_column' => $request->boolean('show_right_column', true),
                 'status' => (int)($request->input('status', $post->status)),
             ];
@@ -698,22 +741,11 @@ class PostController extends Controller
             }
 
             if ($request->hasFile('post_files')) {
-                $uploadDir = public_path('uploads/posts/files');
-                if (!file_exists($uploadDir)) @mkdir($uploadDir, 0777, true);
-                foreach ($request->file('post_files') as $file) {
-                    if ($file->isValid()) {
-                        $origName = $file->getClientOriginalName();
-                        $size = round($file->getSize() / 1024, 2) . ' KB';
-                        $filename = 'file_' . uniqid() . '_' . Str::slug(pathinfo($origName, PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-                        $file->move($uploadDir, $filename);
-                        PostFile::create([
-                            'post_id' => $post->id,
-                            'file_path' => 'uploads/posts/files/' . $filename,
-                            'file_name' => $origName,
-                            'file_size' => $size,
-                        ]);
-                    }
-                }
+                $this->storePostFiles($post, $request->file('post_files'));
+            }
+
+            if ($post->post_type === Post::FORMAT_VIDEO || $post->post_type === Post::FORMAT_AUDIO) {
+                $this->syncVideoAndAudioMedia($post, $request, $sanitizer);
             }
 
             if ($post->post_type === Post::FORMAT_GALLERY && $request->has('gallery_titles')) {
@@ -740,7 +772,7 @@ class PostController extends Controller
                         GalleryItem::create([
                             'post_id' => $post->id,
                             'title' => $itemTitle,
-                            'description' => $descriptions[$index] ?? null,
+                            'description' => $sanitizer->sanitizeRichText($descriptions[$index] ?? null),
                             'image_path' => $imgPath ?: 'images/cards/card-01.jpg',
                             'image_description' => $imageDescriptions[$index] ?? null,
                             'item_order' => isset($orders[$index]) ? (int)$orders[$index] : ($index + 1),
@@ -751,7 +783,7 @@ class PostController extends Controller
 
             if ($post->post_type === Post::FORMAT_SORTED_LIST && $request->has('list_titles')) {
                 $uploadDir = public_path('uploads/posts/sorted_list');
-                if (!file_exists($uploadDir)) @mkdir($uploadDir, 0777, true);
+                if (!file_exists($uploadDir)) @mkdir($uploadDir, 0775, true);
 
                 $titles = $request->input('list_titles', []);
                 $contents = $request->input('list_contents', []);
@@ -765,7 +797,8 @@ class PostController extends Controller
                 foreach ($titles as $index => $itemTitle) {
                     $imgPath = !empty($imageUrls[$index]) ? $imageUrls[$index] : ($existingImages[$index] ?? '');
                     if (isset($images[$index]) && $images[$index]->isValid()) {
-                        $fname = 'list_' . uniqid() . '.' . $images[$index]->getClientOriginalExtension();
+                        $ext = strtolower($images[$index]->extension() ?: $images[$index]->getClientOriginalExtension() ?: 'jpg');
+                        $fname = 'list_' . Str::uuid() . '.' . $ext;
                         $images[$index]->move($uploadDir, $fname);
                         $imgPath = 'uploads/posts/sorted_list/' . $fname;
                     }
@@ -773,7 +806,7 @@ class PostController extends Controller
                         SortedListItem::create([
                             'post_id' => $post->id,
                             'title' => $itemTitle,
-                            'content' => $contents[$index] ?? null,
+                            'content' => $sanitizer->sanitizeRichText($contents[$index] ?? null),
                             'image_path' => $imgPath ?: 'images/cards/card-01.jpg',
                             'image_description' => $imageDescriptions[$index] ?? null,
                             'item_order' => isset($orders[$index]) ? (int)$orders[$index] : ($index + 1),
@@ -792,7 +825,7 @@ class PostController extends Controller
                 $resultMap = [];
                 if ($request->has('quiz_result_titles')) {
                     $resUploadDir = public_path('uploads/posts/quiz/results');
-                    if (!file_exists($resUploadDir)) @mkdir($resUploadDir, 0777, true);
+                    if (!file_exists($resUploadDir)) @mkdir($resUploadDir, 0775, true);
 
                     $resTitles = $request->input('quiz_result_titles', []);
                     $resDescs = $request->input('quiz_result_descriptions', []);
@@ -805,7 +838,8 @@ class PostController extends Controller
                     foreach ($resTitles as $idx => $rTitle) {
                         $rImg = $resUrls[$idx] ?? null;
                         if (isset($resImgs[$idx]) && $resImgs[$idx]->isValid()) {
-                            $fn = 'qres_' . uniqid() . '.' . $resImgs[$idx]->getClientOriginalExtension();
+                            $ext = strtolower($resImgs[$idx]->extension() ?: $resImgs[$idx]->getClientOriginalExtension() ?: 'jpg');
+                            $fn = 'qres_' . Str::uuid() . '.' . $ext;
                             $resImgs[$idx]->move($resUploadDir, $fn);
                             $rImg = 'uploads/posts/quiz/results/' . $fn;
                         }
@@ -813,7 +847,7 @@ class PostController extends Controller
                             $qRes = PostQuizResult::create([
                                 'post_id' => $post->id,
                                 'result_title' => $rTitle ?: 'Result ' . ($idx + 1),
-                                'description' => $resDescs[$idx] ?? null,
+                                'description' => $sanitizer->sanitizeRichText($resDescs[$idx] ?? null),
                                 'image_path' => $rImg,
                                 'min_correct_count' => (int)($resMin[$idx] ?? 0),
                                 'max_correct_count' => (int)($resMax[$idx] ?? 0),
@@ -858,7 +892,7 @@ class PostController extends Controller
                         $question = PostQuizQuestion::create([
                             'post_id' => $post->id,
                             'question' => $qText ?: 'Question ' . ($qIdx + 1),
-                            'description' => $qDescriptions[$qIdx] ?? null,
+                            'description' => $sanitizer->sanitizeRichText($qDescriptions[$qIdx] ?? null),
                             'image_path' => $qImg,
                             'answer_format' => $qFormats[$qIdx] ?? 'small_boxes',
                             'question_order' => isset($qOrders[$qIdx]) ? (int)$qOrders[$qIdx] : ($qIdx + 1),
@@ -909,6 +943,121 @@ class PostController extends Controller
     }
 
     /**
+     * Store validated attachment files with safe server-generated UUID filenames.
+     *
+     * @param array<int, \Illuminate\Http\UploadedFile> $files
+     */
+    protected function storePostFiles(Post $post, array $files): void
+    {
+        $uploadDir = public_path('uploads/posts/files');
+        if (!file_exists($uploadDir)) {
+            @mkdir($uploadDir, 0775, true);
+        }
+
+        foreach ($files as $file) {
+            if ($file && $file->isValid()) {
+                $displayOrigName = Str::limit(strip_tags(basename($file->getClientOriginalName())), 180, '');
+                $ext = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'bin');
+                $size = round($file->getSize() / 1024, 2) . ' KB';
+                $filename = 'file_' . Str::uuid() . '.' . $ext;
+                $file->move($uploadDir, $filename);
+
+                PostFile::create([
+                    'post_id' => $post->id,
+                    'file_path' => 'uploads/posts/files/' . $filename,
+                    'file_name' => $displayOrigName ?: $filename,
+                    'file_size' => $size,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Update video or audio media safely, preserving existing media if no replacement is uploaded
+     * and deleting old local files only after a successful replacement.
+     */
+    protected function syncVideoAndAudioMedia(Post $post, Request $request, HtmlSanitizerService $sanitizer): void
+    {
+        if ($post->post_type === Post::FORMAT_VIDEO) {
+            $oldVideoPath = $post->video_path;
+            $newVideoPath = $oldVideoPath;
+
+            if ($request->hasFile('video_file') && $request->file('video_file')->isValid()) {
+                $uploadDir = public_path('uploads/posts/videos');
+                if (!file_exists($uploadDir)) {
+                    @mkdir($uploadDir, 0775, true);
+                }
+                $file = $request->file('video_file');
+                $ext = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'mp4');
+                $filename = 'video_' . Str::uuid() . '.' . $ext;
+                $file->move($uploadDir, $filename);
+                $newVideoPath = 'uploads/posts/videos/' . $filename;
+                DB::afterRollBack(function () use ($newVideoPath) {
+                    $this->deleteLocalMediaFile($newVideoPath, 'uploads/posts/videos/');
+                });
+            }
+
+            $videoUrl = $request->has('video_url') ? $request->input('video_url') : $post->video_url;
+            $videoEmbed = $request->has('video_embed_code')
+                ? $sanitizer->sanitizeVideoEmbed($request->input('video_embed_code'))
+                : $post->video_embed_code;
+
+            $post->update([
+                'video_url' => $videoUrl,
+                'video_embed_code' => $videoEmbed,
+                'video_path' => $newVideoPath,
+            ]);
+
+            if ($newVideoPath !== $oldVideoPath && !empty($oldVideoPath)) {
+                DB::afterCommit(function () use ($oldVideoPath) {
+                    $this->deleteLocalMediaFile($oldVideoPath, 'uploads/posts/videos/');
+                });
+            }
+        } elseif ($post->post_type === Post::FORMAT_AUDIO) {
+            $oldAudioPath = $post->audio_path;
+            $newAudioPath = $oldAudioPath;
+
+            if ($request->hasFile('audio_file') && $request->file('audio_file')->isValid()) {
+                $uploadDir = public_path('uploads/posts/audios');
+                if (!file_exists($uploadDir)) {
+                    @mkdir($uploadDir, 0775, true);
+                }
+                $file = $request->file('audio_file');
+                $ext = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'mp3');
+                $filename = 'audio_' . Str::uuid() . '.' . $ext;
+                $file->move($uploadDir, $filename);
+                $newAudioPath = 'uploads/posts/audios/' . $filename;
+                DB::afterRollBack(function () use ($newAudioPath) {
+                    $this->deleteLocalMediaFile($newAudioPath, 'uploads/posts/audios/');
+                });
+            }
+
+            if ($newAudioPath !== $oldAudioPath) {
+                $post->update(['audio_path' => $newAudioPath]);
+                if (!empty($oldAudioPath)) {
+                    DB::afterCommit(function () use ($oldAudioPath) {
+                        $this->deleteLocalMediaFile($oldAudioPath, 'uploads/posts/audios/');
+                    });
+                }
+            }
+        }
+    }
+
+    /**
+     * Delete an old local media file only if it resides inside the expected upload directory.
+     */
+    protected function deleteLocalMediaFile(string $path, string $allowedPrefix): void
+    {
+        $normalized = ltrim(str_replace('\\', '/', $path), '/');
+        if (str_starts_with($normalized, $allowedPrefix)) {
+            $fullPath = public_path($normalized);
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        }
+    }
+
+    /**
      * Delete Post.
      */
     public function destroy(Post $post)
@@ -932,5 +1081,137 @@ class PostController extends Controller
 
         return redirect()->route('admin.posts.index')
             ->with('success', 'Post deleted successfully!');
+    }
+
+    /**
+     * Quick-approve a pending post (manage_all_posts only).
+     */
+    public function approve(Post $post)
+    {
+        if (!checkUserPermission('manage_all_posts')) {
+            abort(403, 'Unauthorized. Only moderators or admins can approve posts.');
+        }
+
+        if ((int) $post->status === 0) {
+            return back()->with('error', 'Cannot approve a draft post. Publish it first.');
+        }
+
+        $post->update([
+            'visibility' => 1,
+            'is_scheduled' => 0,
+            'date_published' => $post->date_published ?? now(),
+        ]);
+
+        return back()->with('success', 'Post approved and published!');
+    }
+
+    /**
+     * Quick-publish an eligible draft or scheduled post.
+     */
+    public function publish(Post $post)
+    {
+        if (!checkPostOwnership($post)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if (!checkUserPermission('add_post') && !checkUserPermission('manage_all_posts')) {
+            abort(403, 'Unauthorized. Missing publishing permission.');
+        }
+
+        if ((int) $post->status === 1 && !$post->is_scheduled) {
+            return back()->with('error', 'Post is already published.');
+        }
+
+        $post->update([
+            'status' => 1,
+            'is_scheduled' => 0,
+            'date_published' => now(),
+        ]);
+
+        return back()->with('success', 'Post published successfully!');
+    }
+
+    /**
+     * Toggle placement flags (Featured, Slider, Recommended) — manage_all_posts only.
+     */
+    public function toggleFlag(Request $request, Post $post)
+    {
+        if (!checkUserPermission('manage_all_posts')) {
+            abort(403, 'Unauthorized. Only moderators or admins can change placement flags.');
+        }
+
+        $validated = $request->validate([
+            'flag' => 'required|in:is_featured,is_slider,is_recommended',
+        ]);
+
+        $flag = $validated['flag'];
+        $post->update([
+            $flag => !$post->{$flag},
+        ]);
+
+        return back()->with('success', 'Post placement updated!');
+    }
+
+    /**
+     * Bulk approve or bulk delete selected posts inside a transaction.
+     */
+    public function bulkAction(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:approve,delete',
+            'post_ids' => 'required|array|min:1',
+            'post_ids.*' => 'integer|exists:posts,id',
+        ]);
+
+        $action = $validated['action'];
+        $postIds = array_values(array_unique(array_map('intval', $validated['post_ids'])));
+
+        if ($action === 'approve' && !checkUserPermission('manage_all_posts')) {
+            abort(403, 'Unauthorized. Only moderators or admins can bulk approve posts.');
+        }
+
+        $posts = Post::whereIn('id', $postIds)->get();
+        if ($posts->count() !== count($postIds)) {
+            return back()->with('error', 'One or more selected posts could not be found.');
+        }
+
+        if ($action === 'delete') {
+            foreach ($posts as $post) {
+                if (!checkPostOwnership($post)) {
+                    abort(403, 'Unauthorized. You cannot delete another author\'s post.');
+                }
+            }
+
+            DB::transaction(function () use ($posts) {
+                foreach ($posts as $post) {
+                    $post->tags()->detach();
+                    $post->additionalImages()->delete();
+                    $post->files()->delete();
+                    $post->galleryItems()->delete();
+                    $post->sortedListItems()->delete();
+                    $post->quizQuestions()->each(fn ($q) => $q->answers()->delete());
+                    $post->quizQuestions()->delete();
+                    $post->quizResults()->delete();
+                    $post->comments()->delete();
+                    $post->delete();
+                }
+            });
+
+            return back()->with('success', count($posts) . ' posts deleted successfully!');
+        }
+
+        DB::transaction(function () use ($posts) {
+            foreach ($posts as $post) {
+                if ((int) $post->status === 1) {
+                    $post->update([
+                        'visibility' => 1,
+                        'is_scheduled' => 0,
+                        'date_published' => $post->date_published ?? now(),
+                    ]);
+                }
+            }
+        });
+
+        return back()->with('success', count($posts) . ' posts approved successfully!');
     }
 }

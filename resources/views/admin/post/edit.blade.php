@@ -504,6 +504,33 @@
                             <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">Video Embed Code</label>
                             <textarea name="video_embed_code" rows="3" class="w-full rounded border border-gray-300 bg-white p-3 text-sm font-mono dark:border-gray-700 dark:bg-gray-800 dark:text-white">{{ old('video_embed_code', $post->video_embed_code) }}</textarea>
                         </div>
+                        <div>
+                            <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">Or Upload New Video File (MP4, WebM, MOV, AVI)</label>
+                            @if (!empty($post->video_path))
+                                <p class="mb-1.5 text-xs text-gray-500 dark:text-gray-400">
+                                    Current video: <span class="font-mono">{{ basename($post->video_path) }}</span>
+                                </p>
+                            @endif
+                            <input type="file" name="video_file" accept="video/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#5b52a3]/10 file:text-[#5b52a3]">
+                        </div>
+                    </div>
+                @endif
+
+                @if ($post->post_type === 'audio')
+                    <!-- Audio Settings -->
+                    <div class="rounded-lg border border-gray-200 bg-white p-5 md:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-4">
+                        <h3 class="text-base font-semibold text-gray-800 dark:text-white mb-2 border-b border-gray-100 dark:border-gray-800 pb-3">
+                            Audio Settings
+                        </h3>
+                        <div>
+                            <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">Upload New Audio File (MP3, WAV, OGG, M4A)</label>
+                            @if (!empty($post->audio_path))
+                                <p class="mb-1.5 text-xs text-gray-500 dark:text-gray-400">
+                                    Current audio: <span class="font-mono">{{ basename($post->audio_path) }}</span>
+                                </p>
+                            @endif
+                            <input type="file" name="audio_file" accept="audio/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#5b52a3]/10 file:text-[#5b52a3]">
+                        </div>
                     </div>
                 @endif
 
@@ -1463,6 +1490,11 @@
                     toolbar: 'undo redo | blocks | bold italic underline forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | removeformat | link image media | table code preview fullscreen',
                     toolbar_sticky: false,
                     toolbar_mode: 'wrap',
+                    paste_as_text: false,
+                    paste_data_images: false,
+                    paste_webkit_styles: 'none',
+                    paste_merge_formats: true,
+                    convert_urls: false,
                     content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; }',
                     branding: false
                 });
@@ -1497,6 +1529,11 @@
             toolbar: 'fullscreen code preview | undo redo | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist | forecolor backcolor removeformat | image media link unlink',
             toolbar_sticky: false,
             toolbar_mode: 'wrap',
+            paste_as_text: false,
+            paste_data_images: false,
+            paste_webkit_styles: 'none',
+            paste_merge_formats: true,
+            convert_urls: false,
             content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; }',
             branding: false,
             promotion: false

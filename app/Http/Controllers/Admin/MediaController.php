@@ -12,11 +12,27 @@ use Illuminate\Support\Str;
 class MediaController extends Controller
 {
     /**
-     * Get list of media images with optional search.
+     * Ensure the current authenticated user is authorized to access post media.
+     */
+    protected function ensureMediaAccess(): void
+    {
+        if (!Auth::check() || !(checkUserPermission('add_post') || checkUserPermission('manage_own_posts') || checkUserPermission('manage_all_posts'))) {
+            abort(403, 'Unauthorized media access.');
+        }
+    }
+
+    /**
+     * Get list of media images with optional search, scoped by ownership for authors.
      */
     public function index(Request $request): JsonResponse
     {
+        $this->ensureMediaAccess();
+
         $query = MediaImage::query()->orderBy('id', 'desc');
+
+        if (!checkUserPermission('manage_all_posts')) {
+            $query->where('user_id', Auth::id());
+        }
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
@@ -44,6 +60,8 @@ class MediaController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $this->ensureMediaAccess();
+
         $request->validate([
             'files' => 'nullable|array',
             'files.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:10240',
@@ -53,7 +71,7 @@ class MediaController extends Controller
         $uploaded = [];
         $uploadDir = public_path('uploads/images');
         if (!file_exists($uploadDir)) {
-            @mkdir($uploadDir, 0777, true);
+            @mkdir($uploadDir, 0775, true);
         }
 
         $files = [];
@@ -65,18 +83,17 @@ class MediaController extends Controller
 
         foreach ($files as $file) {
             if ($file && $file->isValid()) {
-                $origName = $file->getClientOriginalName();
-                $cleanName = Str::slug(pathinfo($origName, PATHINFO_FILENAME));
-                $ext = $file->getClientOriginalExtension();
-                $filename = 'img_' . uniqid() . '_' . $cleanName . '.' . $ext;
+                $origName = Str::limit(strip_tags(basename($file->getClientOriginalName())), 180, '');
+                $ext = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'jpg');
+                $filename = 'img_' . Str::uuid() . '.' . $ext;
                 $size = round($file->getSize() / 1024, 1) . ' KB';
 
                 $file->move($uploadDir, $filename);
                 $relPath = 'uploads/images/' . $filename;
 
                 $media = MediaImage::create([
-                    'user_id' => Auth::id() ?? 1,
-                    'file_name' => $origName,
+                    'user_id' => Auth::id(),
+                    'file_name' => $origName ?: $filename,
                     'file_path' => $relPath,
                     'file_size' => $size,
                 ]);
@@ -94,6 +111,33 @@ class MediaController extends Controller
         return response()->json([
             'success' => count($uploaded) > 0,
             'uploaded' => $uploaded,
+        ]);
+    }
+
+    /**
+     * Delete a media image, enforcing ownership for non-admin/non-moderator authors.
+     */
+    public function destroy(MediaImage $media): JsonResponse
+    {
+        $this->ensureMediaAccess();
+
+        if (!checkUserPermission('manage_all_posts') && (int) $media->user_id !== (int) Auth::id()) {
+            abort(403, 'Unauthorized. You can only delete your own media files.');
+        }
+
+        $relativePath = ltrim(str_replace('\\', '/', (string) $media->file_path), '/');
+        if (str_starts_with($relativePath, 'uploads/images/')) {
+            $fullPath = public_path($relativePath);
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        }
+
+        $media->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Media deleted successfully.',
         ]);
     }
 }

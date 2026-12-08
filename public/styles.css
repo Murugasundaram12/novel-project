@@ -2521,6 +2521,8 @@ svg.lucide, i[data-lucide], svg {
   .dynamic-navigation-bar {
     order: 3;
     flex: 1 0 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
     justify-content: flex-start;
     padding-top: 0.35rem;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
@@ -2667,6 +2669,20 @@ svg.lucide, i[data-lucide], svg {
 
 .nav-actions {
   flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .dynamic-navigation-bar {
+    flex: 1 0 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .nav-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
 }
 
 .dynamic-navigation-bar .nav-dropdown {

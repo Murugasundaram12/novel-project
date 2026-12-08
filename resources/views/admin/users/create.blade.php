@@ -35,7 +35,7 @@
     @endif
 
     <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
-        <form action="{{ route('admin.users.store') }}" method="POST">
+        <form action="{{ route('admin.users.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
 
             <div class="space-y-4">
@@ -57,6 +57,27 @@
                     <input type="email" name="email" value="{{ old('email') }}" required
                         class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                         placeholder="user@example.com">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Phone Number -->
+                    <div>
+                        <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                            Phone Number
+                        </label>
+                        <input type="text" name="phone" value="{{ old('phone') }}" maxlength="30"
+                            class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                            placeholder="+91 98765 43210">
+                    </div>
+
+                    <!-- Profile Photo -->
+                    <div>
+                        <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                            Profile Photo
+                        </label>
+                        <input type="file" name="avatar" accept="image/*"
+                            class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#5b52a3]/10 file:text-[#5b52a3]">
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

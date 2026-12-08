@@ -23,6 +23,97 @@ class NavigationService
         ];
     }
 
+    public static function isValidLanguageId(int $langId): bool
+    {
+        return array_key_exists($langId, self::getLanguages());
+    }
+
+    /**
+     * Validate parent assignment for a navigation item (prevents self-parenting, cycles,
+     * cross-language parents, invalid parent types, and unsupported nesting depth).
+     */
+    public function validateParentAssignment(
+        string $itemType,
+        ?int $itemId,
+        int $parentId,
+        int $langId,
+        ?string $parentType = null
+    ): ?string {
+        if ($parentId <= 0) {
+            return null;
+        }
+
+        if (!self::isValidLanguageId($langId)) {
+            return 'Invalid language selected.';
+        }
+
+        $isCategoryItem = in_array($itemType, ['category', 'subcategory'], true);
+        $expectedGroup = $isCategoryItem ? 'category' : 'page';
+
+        if ($parentType !== null && $parentType !== '') {
+            if (!in_array($parentType, ['category', 'subcategory', 'page', 'link'], true)) {
+                return 'Invalid parent item type.';
+            }
+            $parentGroup = in_array($parentType, ['category', 'subcategory'], true) ? 'category' : 'page';
+            if ($parentGroup !== $expectedGroup) {
+                return 'Parent item type is incompatible with this menu item.';
+            }
+        }
+
+        if ($itemId !== null && $parentId === $itemId) {
+            return 'A menu item cannot be assigned as its own parent.';
+        }
+
+        if ($isCategoryItem) {
+            $parent = Category::find($parentId);
+            if (!$parent) {
+                return 'Selected parent category does not exist.';
+            }
+            if ((int) $parent->lang_id !== $langId) {
+                return 'Parent menu item must belong to the same language.';
+            }
+            if ((int) $parent->parent_id > 0) {
+                return 'Menu nesting cannot exceed 2 levels.';
+            }
+
+            // Guard against circular references
+            $visited = $itemId ? [$itemId] : [];
+            $cursor = $parent;
+            while ($cursor && (int) $cursor->parent_id > 0) {
+                if (in_array((int) $cursor->id, $visited, true) || in_array((int) $cursor->parent_id, $visited, true)) {
+                    return 'Circular parent reference is not allowed.';
+                }
+                $visited[] = (int) $cursor->id;
+                $cursor = Category::find((int) $cursor->parent_id);
+            }
+
+            return null;
+        }
+
+        $parent = Page::where('id', $parentId)->where('location', 'main')->first();
+        if (!$parent) {
+            return 'Selected parent menu item does not exist.';
+        }
+        if ((int) $parent->lang_id !== $langId) {
+            return 'Parent menu item must belong to the same language.';
+        }
+        if ((int) $parent->parent_id > 0) {
+            return 'Menu nesting cannot exceed 2 levels.';
+        }
+
+        $visited = $itemId ? [$itemId] : [];
+        $cursor = $parent;
+        while ($cursor && (int) $cursor->parent_id > 0) {
+            if (in_array((int) $cursor->id, $visited, true) || in_array((int) $cursor->parent_id, $visited, true)) {
+                return 'Circular parent reference is not allowed.';
+            }
+            $visited[] = (int) $cursor->id;
+            $cursor = Page::find((int) $cursor->parent_id);
+        }
+
+        return null;
+    }
+
     /**
      * Get unified navigation menu items for a specific language.
      *
@@ -215,55 +306,137 @@ class NavigationService
      */
     public function updateSortOrder(array $treeData): bool
     {
+        return $this->validateAndApplySortOrder($treeData)['valid'];
+    }
+
+    /**
+     * Validate and apply drag-and-drop sort order inside a DB transaction.
+     *
+     * @return array{valid: bool, message: string}
+     */
+    public function validateAndApplySortOrder(array $treeData): array
+    {
+        if (empty($treeData)) {
+            return ['valid' => false, 'message' => 'Navigation items payload cannot be empty.'];
+        }
+
+        $seen = [];
+        $operations = [];
+
+        $validationError = $this->collectSortOperations($treeData, 0, 0, null, null, $seen, $operations);
+        if ($validationError !== null) {
+            return ['valid' => false, 'message' => $validationError];
+        }
+
         DB::beginTransaction();
         try {
-            $this->processSortLevel($treeData, 0);
+            foreach ($operations as $op) {
+                if ($op['group'] === 'category') {
+                    DB::table('categories')->where('id', $op['id'])->update([
+                        'category_order' => $op['order'],
+                        'parent_id' => $op['parent_id'],
+                        'updated_at' => now(),
+                    ]);
+                } else {
+                    DB::table('pages')->where('id', $op['id'])->update([
+                        'page_order' => $op['order'],
+                        'parent_id' => $op['parent_id'],
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
             DB::commit();
-            return true;
+
+            return ['valid' => true, 'message' => 'Navigation order updated successfully.'];
         } catch (\Throwable $e) {
             DB::rollBack();
             report($e);
-            return false;
+
+            return ['valid' => false, 'message' => 'Failed to update menu order. Please try again.'];
         }
     }
 
     /**
-     * Recursively process sorting and hierarchy level.
-     *
-     * @param array $items
-     * @param int $parentId
-     * @param int $level
+     * Recursively validate sort payload nodes and collect DB updates.
      */
-    protected function processSortLevel(array $items, int $parentId = 0, int $level = 0): void
-    {
+    protected function collectSortOperations(
+        array $items,
+        int $parentId,
+        int $level,
+        ?string $parentGroup,
+        ?int $parentLangId,
+        array &$seen,
+        array &$operations
+    ): ?string {
+        if ($level > 1) {
+            return 'Menu nesting cannot exceed 2 levels.';
+        }
+
         foreach ($items as $index => $itemData) {
-            $id = (int) ($itemData['id'] ?? 0);
-            $type = $itemData['type'] ?? 'link';
-            $order = $index + 1;
-
-            if ($id <= 0) {
-                continue;
+            if (!is_array($itemData)) {
+                return 'Malformed navigation sort item.';
             }
 
-            if ($type === 'category' || $type === 'subcategory') {
-                DB::table('categories')->where('id', $id)->update([
-                    'category_order' => $order,
-                    'parent_id' => $parentId,
-                    'updated_at' => now(),
-                ]);
-            } elseif ($type === 'page' || $type === 'link') {
-                DB::table('pages')->where('id', $id)->update([
-                    'page_order' => $order,
-                    'parent_id' => $parentId,
-                    'updated_at' => now(),
-                ]);
+            $id = filter_var($itemData['id'] ?? null, FILTER_VALIDATE_INT);
+            $type = $itemData['type'] ?? null;
+
+            if ($id === false || $id <= 0 || !in_array($type, ['category', 'subcategory', 'page', 'link'], true)) {
+                return 'Every navigation item must have a valid ID and supported type.';
             }
 
-            // Process nested children if any
-            if (!empty($itemData['children']) && is_array($itemData['children'])) {
-                $this->processSortLevel($itemData['children'], $id, $level + 1);
+            $group = in_array($type, ['category', 'subcategory'], true) ? 'category' : 'page';
+            $seenKey = $group . ':' . $id;
+
+            if (isset($seen[$seenKey])) {
+                return 'Duplicate menu item ID detected in sort payload.';
+            }
+            $seen[$seenKey] = true;
+
+            if ($parentGroup !== null && $group !== $parentGroup) {
+                return 'Incompatible parent-child menu item types in sort payload.';
+            }
+
+            $record = $group === 'category'
+                ? DB::table('categories')->select('id', 'lang_id')->where('id', $id)->first()
+                : DB::table('pages')->select('id', 'lang_id')->where('id', $id)->first();
+
+            if (!$record) {
+                return 'One or more navigation items no longer exist.';
+            }
+
+            if ($parentLangId !== null && (int) $record->lang_id !== $parentLangId) {
+                return 'Parent and child menu items must belong to the same language.';
+            }
+
+            $operations[] = [
+                'group' => $group,
+                'id' => (int) $id,
+                'parent_id' => $parentId,
+                'order' => $index + 1,
+            ];
+
+            if (isset($itemData['children'])) {
+                if (!is_array($itemData['children'])) {
+                    return 'Malformed children payload.';
+                }
+                if (!empty($itemData['children'])) {
+                    $childErr = $this->collectSortOperations(
+                        $itemData['children'],
+                        (int) $id,
+                        $level + 1,
+                        $group,
+                        (int) $record->lang_id,
+                        $seen,
+                        $operations
+                    );
+                    if ($childErr !== null) {
+                        return $childErr;
+                    }
+                }
             }
         }
+
+        return null;
     }
 
     /**

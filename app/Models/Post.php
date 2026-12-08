@@ -38,7 +38,6 @@ class Post extends Model
         'image_url',
         'image_description',
         'optional_url',
-        'pageviews',
         'need_auth',
         'is_slider',
         'is_featured',
@@ -132,6 +131,11 @@ class Post extends Model
     public function reactions(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(Reaction::class, 'post_id');
+    }
+
+    public function pageviewsLog(): HasMany
+    {
+        return $this->hasMany(PostPageview::class, 'post_id');
     }
 
     public function ratings(): HasMany

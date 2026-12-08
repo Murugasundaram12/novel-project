@@ -381,7 +381,14 @@
             </span>
           </div>
 
-          @if ($canFollow ?? false)
+          @if (auth()->check() && (int) auth()->id() === (int) $author->id)
+            <a href="{{ route('profile.self.edit') }}"
+               class="action-btn"
+               style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600;">
+              <i data-lucide="edit-3" style="width: 15px; height: 15px;"></i>
+              <span>Edit Profile</span>
+            </a>
+          @elseif ($canFollow ?? false)
             <button
               type="button"
               id="follow-toggle-btn"
@@ -425,6 +432,31 @@
             <a href="{{ $author->linkedin_url }}" target="_blank" rel="noopener noreferrer" style="color: #0a66c2; display: inline-flex;"><i data-lucide="linkedin" style="width: 15px; height: 15px;"></i></a>
           @endif
         </div>
+
+        @if (isset($authorStats))
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
+            <div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-main);">{{ number_format($authorStats['total_views']) }}</div>
+              <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Total Views</div>
+            </div>
+            <div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-main);">{{ number_format($authorStats['stories_count']) }}</div>
+              <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Stories</div>
+            </div>
+            <div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: #f59e0b;">★ {{ number_format($authorStats['avg_rating'], 1) }}</div>
+              <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Avg. Rating</div>
+            </div>
+            <div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-main);">{{ number_format($authorStats['total_reactions']) }}</div>
+              <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Reactions</div>
+            </div>
+            <div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-main);">{{ number_format($authorStats['total_comments']) }}</div>
+              <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Comments</div>
+            </div>
+          </div>
+        @endif
       </div>
     </section>
 

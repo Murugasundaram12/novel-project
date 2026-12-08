@@ -128,4 +128,41 @@ class AdminAuthTest extends TestCase
         $user->refresh();
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('newsecret123', $user->password));
     }
+
+    public function test_signup_page_loads_and_registers_active_reader_user(): void
+    {
+        $this->get(route('signup'))
+            ->assertOk()
+            ->assertSee('Sign Up')
+            ->assertSee('name="password"', false);
+
+        // Validation rejects empty/tag-only/short password
+        $this->post(route('signup.store'), [
+            'fname' => '<b>   </b>',
+            'lname' => 'Reader',
+            'email' => 'not-an-email',
+            'password' => '123',
+        ])->assertSessionHasErrors(['fname', 'email', 'password']);
+
+        // Valid registration creates role=user, status=1, ignores spoofed role/status, logs in and redirects home
+        $response = $this->post(route('signup.store'), [
+            'fname' => 'Kaviya',
+            'lname' => 'Reader',
+            'email' => 'kaviya.reader@example.com',
+            'password' => 'secret123',
+            'role' => 'admin',
+            'status' => 0,
+        ]);
+
+        $response->assertRedirect(route('home'));
+        $this->assertAuthenticated();
+
+        $created = \App\Models\User::where('email', 'kaviya.reader@example.com')->firstOrFail();
+        $this->assertSame('Kaviya Reader', $created->name);
+        $this->assertSame(\App\Models\User::ROLE_USER, $created->role);
+        $this->assertSame(\App\Models\User::STATUS_ACTIVE, $created->status);
+
+        // Authenticated normal user visiting /signup redirects to home
+        $this->get(route('signup'))->assertRedirect(route('home'));
+    }
 }

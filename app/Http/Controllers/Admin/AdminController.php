@@ -7,7 +7,10 @@ use App\Models\RolePermission;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -85,9 +88,11 @@ class AdminController extends Controller
         $validated = $request->validate([
             'username' => 'required|string|alpha_dash|max:100|unique:users,username',
             'email' => 'required|email|max:255|unique:users,email',
+            'phone' => 'nullable|string|max:30',
             'password' => 'required|string|min:6|confirmed',
             'role' => 'required|string|in:admin,moderator,author,user',
             'status' => 'required|in:0,1',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
         // Non-admin users cannot create admin accounts
@@ -95,11 +100,26 @@ class AdminController extends Controller
             abort(403, 'Only Super Administrators can create Admin accounts.');
         }
 
+        $avatarPath = null;
+        if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
+            $uploadDir = public_path('uploads/avatars');
+            if (!file_exists($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $avatarFile = $request->file('avatar');
+            $ext = strtolower($avatarFile->extension() ?: $avatarFile->getClientOriginalExtension() ?: 'jpg');
+            $filename = 'avatar_' . Str::uuid() . '.' . $ext;
+            $avatarFile->move($uploadDir, $filename);
+            $avatarPath = 'uploads/avatars/' . $filename;
+        }
+
         User::create([
-            'name' => $validated['username'],
+            'name' => $request->filled('name') ? trim($request->input('name')) : $validated['username'],
             'username' => $validated['username'],
             'slug' => User::generateUniqueSlug($validated['username']),
             'email' => strtolower($validated['email']),
+            'phone' => isset($validated['phone']) ? trim($validated['phone']) : null,
+            'avatar' => $avatarPath,
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
             'status' => (int)$validated['status'],
@@ -148,20 +168,21 @@ class AdminController extends Controller
             'username' => 'required|string|max:100|unique:users,username,' . $user->id,
             'slug' => 'nullable|string|max:150',
             'about_me' => 'nullable|string',
-            'facebook_url' => 'nullable|string|max:500',
-            'twitter_url' => 'nullable|string|max:500',
-            'instagram_url' => 'nullable|string|max:500',
-            'pinterest_url' => 'nullable|string|max:500',
-            'linkedin_url' => 'nullable|string|max:500',
-            'vk_url' => 'nullable|string|max:500',
-            'youtube_url' => 'nullable|string|max:500',
+            'facebook_url' => 'nullable|url|max:500',
+            'twitter_url' => 'nullable|url|max:500',
+            'instagram_url' => 'nullable|url|max:500',
+            'pinterest_url' => 'nullable|url|max:500',
+            'linkedin_url' => 'nullable|url|max:500',
+            'vk_url' => 'nullable|url|max:500',
+            'youtube_url' => 'nullable|url|max:500',
             'balance' => 'nullable|numeric',
             'total_pageviews' => 'nullable|integer',
             'email' => 'nullable|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:30',
             'password' => 'nullable|string|min:6|confirmed',
             'role' => 'nullable|string|in:admin,moderator,author,user',
             'status' => 'nullable|in:0,1',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
         // Prevent users from changing their own administrative privileges or banning themselves
@@ -172,6 +193,12 @@ class AdminController extends Controller
             if ($request->has('status') && (int)$validated['status'] === 0) {
                 return back()->withErrors(['status' => 'You cannot ban your own account.'])->withInput();
             }
+        }
+
+        // Role-change authorization: changing a role requires change_user_roles or admin role
+        $roleChanged = $request->filled('role') && $validated['role'] !== $user->role;
+        if ($roleChanged && !checkUserPermission('change_user_roles') && Auth::user()->role !== User::ROLE_ADMIN) {
+            abort(403, 'Unauthorized. Missing change_user_roles permission.');
         }
 
         // Non-admins cannot modify admin accounts or elevate users to admin
@@ -189,6 +216,7 @@ class AdminController extends Controller
             'username' => $validated['username'],
             'name' => $request->filled('name') ? $request->input('name') : $validated['username'],
             'slug' => $slug,
+            'phone' => $request->has('phone') ? trim((string) $request->input('phone')) : $user->phone,
             'about_me' => $request->input('about_me'),
             'facebook_url' => $request->input('facebook_url'),
             'twitter_url' => $request->input('twitter_url'),
@@ -201,21 +229,25 @@ class AdminController extends Controller
             'total_pageviews' => $request->has('total_pageviews') ? (int)$request->input('total_pageviews') : $user->total_pageviews,
         ];
 
-        if ($request->hasFile('avatar')) {
+        $oldAvatar = $user->avatar;
+        $newAvatarPath = null;
+        if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
             $avatarFile = $request->file('avatar');
             $uploadDir = public_path('uploads/avatars');
             if (!file_exists($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
-            $filename = 'avatar_' . $user->id . '_' . time() . '.' . $avatarFile->getClientOriginalExtension();
+            $ext = strtolower($avatarFile->extension() ?: $avatarFile->getClientOriginalExtension() ?: 'jpg');
+            $filename = 'avatar_' . $user->id . '_' . Str::uuid() . '.' . $ext;
             $avatarFile->move($uploadDir, $filename);
-            $updateData['avatar'] = 'uploads/avatars/' . $filename;
+            $newAvatarPath = 'uploads/avatars/' . $filename;
+            $updateData['avatar'] = $newAvatarPath;
         }
 
         if ($request->filled('email')) {
             $updateData['email'] = strtolower($validated['email']);
         }
-        if ($request->filled('role')) {
+        if ($roleChanged) {
             $updateData['role'] = $validated['role'];
         }
         if ($request->has('status')) {
@@ -227,8 +259,53 @@ class AdminController extends Controller
 
         $user->update($updateData);
 
+        if ($newAvatarPath !== null && $oldAvatar && str_starts_with($oldAvatar, 'uploads/avatars/') && File::exists(public_path($oldAvatar))) {
+            File::delete(public_path($oldAvatar));
+        }
+
         return redirect()->route('admin.users.index')
             ->with('success', 'User updated successfully!');
+    }
+
+    /**
+     * Safely delete an eligible user account.
+     */
+    public function deleteUser(User $user)
+    {
+        if (!checkUserPermission('manage_users')) {
+            abort(403, 'Unauthorized. Missing manage_users permission.');
+        }
+
+        if ((int) $user->id === (int) Auth::id()) {
+            return back()->with('error', 'You cannot delete your own account.');
+        }
+
+        if ((int) $user->id === 1) {
+            return back()->with('error', 'Primary administrator account cannot be deleted.');
+        }
+
+        if ($user->role === User::ROLE_ADMIN && Auth::user()->role !== User::ROLE_ADMIN) {
+            abort(403, 'Only Super Administrators can delete Admin accounts.');
+        }
+
+        if ($user->posts()->exists()) {
+            return back()->with('error', 'Cannot delete this user because they have authored stories. Reassign or remove their stories first.');
+        }
+
+        $avatarPath = $user->avatar;
+
+        DB::transaction(function () use ($user) {
+            $user->followers()->detach();
+            $user->following()->detach();
+            $user->delete();
+        });
+
+        if ($avatarPath && str_starts_with($avatarPath, 'uploads/avatars/') && File::exists(public_path($avatarPath))) {
+            File::delete(public_path($avatarPath));
+        }
+
+        return redirect()->route('admin.users.index')
+            ->with('success', 'User deleted successfully!');
     }
 
     /**
@@ -309,14 +386,14 @@ class AdminController extends Controller
         $rolesPermissions = RolePermission::all()->keyBy('role');
 
         return view('admin.roles.permissions', [
-            'title' => 'Roles & Permissions (   )',
+            'title' => 'Roles & Permissions',
             'rolesPermissions' => $rolesPermissions,
             'permissions' => RolePermission::PERMISSIONS,
             'roleNames' => [
-                User::ROLE_ADMIN => 'Admin ',
-                User::ROLE_MODERATOR => 'Moderator ',
-                User::ROLE_AUTHOR => 'Author ',
-                User::ROLE_USER => 'User ',
+                User::ROLE_ADMIN => 'Admin',
+                User::ROLE_MODERATOR => 'Moderator',
+                User::ROLE_AUTHOR => 'Author',
+                User::ROLE_USER => 'User',
             ],
         ]);
     }
@@ -383,7 +460,7 @@ class AdminController extends Controller
         RolePermission::clearPermissionCache();
 
         return redirect()->route('admin.roles_permissions')
-            ->with('success', '   Permissions updated successfully!');
+            ->with('success', 'Permissions updated successfully!');
     }
 }
 

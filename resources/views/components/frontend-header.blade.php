@@ -86,56 +86,56 @@
         <a href="{{ route('login') }}" class="action-btn btn-login" style="text-decoration: none;" title="Admin Login">
           <i data-lucide="log-in" style="width: 16px; height: 16px;"></i> <span>Login</span>
         </a>
-        <a href="{{ route('login') }}" class="action-btn btn-register" style="text-decoration: none;" title="Register">
+        <a href="{{ route('signup') }}" class="action-btn btn-register" style="text-decoration: none;" title="Register">
           <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i> <span>Register</span>
         </a>
       @endauth
     </div>
-
-    <div class="floating-lang-widget">
-      <button class="floating-lang-btn" id="floating-lang-btn" onclick="toggleLanguage()" title="{{ $headerActiveLocale === 'ta' ? 'Switch to English' : 'Switch to தமிழ்' }}">
-        <span id="floating-lang-text">{{ $headerLangBtnLabel }}</span>
-      </button>
-    </div>
-
-    <div class="floating-theme-widget">
-      <button class="floating-theme-btn" id="floating-theme-btn" onclick="toggleThemePopover(event)" type="button" title="Change Theme Palette ( )">
-        <span class="floating-dot" id="floating-theme-dot"></span>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.7-.71 1.7-1.63 0-.44-.18-.85-.47-1.16-.3-.32-.47-.74-.47-1.21 0-.92.74-1.66 1.66-1.66h2.25c3.04 0 5.5-2.46 5.5-5.5 0-5.5-4.5-9.66-10.17-8.84Z"/></svg>
-      </button>
-
-      <div class="floating-theme-popover" id="floating-theme-popover">
-        <div class="theme-picker-header">  (Theme Colors)</div>
-        <div class="theme-options-grid">
-          <button class="theme-opt-btn active" data-theme-preset="violet" onclick="applyThemePreset('violet')">
-            <span class="color-preview" style="background: linear-gradient(135deg, #7c3aed, #06b6d4);"></span>
-            <span>Cyber Violet</span>
-          </button>
-          <button class="theme-opt-btn" data-theme-preset="emerald" onclick="applyThemePreset('emerald')">
-            <span class="color-preview" style="background: linear-gradient(135deg, #10b981, #06b6d4);"></span>
-            <span>Emerald Cyber</span>
-          </button>
-          <button class="theme-opt-btn" data-theme-preset="crimson" onclick="applyThemePreset('crimson')">
-            <span class="color-preview" style="background: linear-gradient(135deg, #e11d48, #f59e0b);"></span>
-            <span>Crimson Gold</span>
-          </button>
-          <button class="theme-opt-btn" data-theme-preset="midnight" onclick="applyThemePreset('midnight')">
-            <span class="color-preview" style="background: linear-gradient(135deg, #2563eb, #38bdf8);"></span>
-            <span>Midnight Blue</span>
-          </button>
-          <button class="theme-opt-btn" data-theme-preset="amber" onclick="applyThemePreset('amber')">
-            <span class="color-preview" style="background: linear-gradient(135deg, #d97706, #ef4444);"></span>
-            <span>Neon Amber</span>
-          </button>
-          <button class="theme-opt-btn" data-theme-preset="light" onclick="applyThemePreset('light')">
-            <span class="color-preview" style="background: linear-gradient(135deg, #ffffff, #64748b); border: 1px solid #cbd5e1;"></span>
-            <span>Light Mode</span>
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </header>
+
+<div class="floating-lang-widget">
+  <button class="floating-lang-btn" id="floating-lang-btn" onclick="toggleLanguage()" title="{{ $headerActiveLocale === 'ta' ? 'Switch to English' : 'Switch to தமிழ்' }}">
+    <span id="floating-lang-text">{{ $headerLangBtnLabel }}</span>
+  </button>
+</div>
+
+<div class="floating-theme-widget">
+  <button class="floating-theme-btn" id="floating-theme-btn" onclick="toggleThemePopover(event)" type="button" title="Change Theme Palette ( )">
+    <span class="floating-dot" id="floating-theme-dot"></span>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.7-.71 1.7-1.63 0-.44-.18-.85-.47-1.16-.3-.32-.47-.74-.47-1.21 0-.92.74-1.66 1.66-1.66h2.25c3.04 0 5.5-2.46 5.5-5.5 0-5.5-4.5-9.66-10.17-8.84Z"/></svg>
+  </button>
+
+  <div class="floating-theme-popover" id="floating-theme-popover">
+    <div class="theme-picker-header">  (Theme Colors)</div>
+    <div class="theme-options-grid">
+      <button class="theme-opt-btn active" data-theme-preset="violet" onclick="applyThemePreset('violet')">
+        <span class="color-preview" style="background: linear-gradient(135deg, #7c3aed, #06b6d4);"></span>
+        <span>Cyber Violet</span>
+      </button>
+      <button class="theme-opt-btn" data-theme-preset="emerald" onclick="applyThemePreset('emerald')">
+        <span class="color-preview" style="background: linear-gradient(135deg, #10b981, #06b6d4);"></span>
+        <span>Emerald Cyber</span>
+      </button>
+      <button class="theme-opt-btn" data-theme-preset="crimson" onclick="applyThemePreset('crimson')">
+        <span class="color-preview" style="background: linear-gradient(135deg, #e11d48, #f59e0b);"></span>
+        <span>Crimson Gold</span>
+      </button>
+      <button class="theme-opt-btn" data-theme-preset="midnight" onclick="applyThemePreset('midnight')">
+        <span class="color-preview" style="background: linear-gradient(135deg, #2563eb, #38bdf8);"></span>
+        <span>Midnight Blue</span>
+      </button>
+      <button class="theme-opt-btn" data-theme-preset="amber" onclick="applyThemePreset('amber')">
+        <span class="color-preview" style="background: linear-gradient(135deg, #d97706, #ef4444);"></span>
+        <span>Neon Amber</span>
+      </button>
+      <button class="theme-opt-btn" data-theme-preset="light" onclick="applyThemePreset('light')">
+        <span class="color-preview" style="background: linear-gradient(135deg, #ffffff, #64748b); border: 1px solid #cbd5e1;"></span>
+        <span>Light Mode</span>
+      </button>
+    </div>
+  </div>
+</div>
 
 <script>
   window.APP_LOCALE = @json(app()->getLocale() === 'ta' ? 'ta' : 'en');

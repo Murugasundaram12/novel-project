@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\GeneralSetting;
 use App\Models\Post;
+use App\Services\ViewTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -12,7 +13,7 @@ class PostPageController extends Controller
     /**
      * Display a single post on frontend with comments.
      */
-    public function show($slug)
+    public function show(Request $request, $slug, ViewTrackingService $viewTracking)
     {
         $post = Post::visibleOnWebsite()
             ->where('title_slug', $slug)
@@ -31,8 +32,8 @@ class PostPageController extends Controller
             ])
             ->firstOrFail();
 
-        // Increment pageviews count
-        $post->increment('pageviews');
+        // Record unique daily view and increment lifetime pageviews
+        $viewTracking->recordPostView($post, $request);
 
         $settings = GeneralSetting::getSettings();
 
@@ -117,11 +118,19 @@ class PostPageController extends Controller
             'reaction' => 'required|string|in:like,dislike,love,funny,angry,sad,wow',
         ]);
 
-        $postId = $validated['post_id'];
+        $postId = (int) $validated['post_id'];
         $chosen = $validated['reaction'];
         $column = 're_' . $chosen;
 
-        $reaction = \App\Models\Reaction::firstOrCreate(['post_id' => $postId]);
+        $post = Post::visibleOnWebsite()->find($postId);
+        if (!$post) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This post is not available for reactions.',
+            ], 404);
+        }
+
+        $reaction = \App\Models\Reaction::firstOrCreate(['post_id' => $post->id]);
         $sessionKey = 'reacted_post_' . $postId;
         $prevReaction = session()->get($sessionKey);
 

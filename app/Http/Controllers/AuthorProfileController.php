@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AuthorProfileController extends Controller
 {
@@ -14,25 +15,25 @@ class AuthorProfileController extends Controller
      */
     public function show(Request $request, $username)
     {
-        $user = User::where('slug', $username)
-            ->orWhere('username', $username)
-            ->orWhere(function ($query) use ($username) {
-                if ($username === 'sujachandran' || $username === 'admin') {
-                    $query->where('role', User::ROLE_ADMIN)->orWhere('id', 1);
-                }
+        $user = User::query()
+            ->where('status', User::STATUS_ACTIVE)
+            ->where(function ($outer) use ($username) {
+                $outer->where('slug', $username)
+                    ->orWhere('username', $username)
+                    ->orWhere(function ($query) use ($username) {
+                        if ($username === 'sujachandran' || $username === 'admin') {
+                            $query->where('role', User::ROLE_ADMIN)->orWhere('id', 1);
+                        }
+                    });
             })
-            ->first();
-
-        if (!$user) {
-            // Fallback to first admin or 404
-            $user = User::where('role', User::ROLE_ADMIN)->firstOrFail();
-        }
+            ->firstOrFail();
 
         $posts = Post::visibleOnWebsite()
             ->where('user_id', $user->id)
             ->with(['category', 'user'])
             ->withAvg('ratings', 'rating')
             ->withCount('ratings')
+            ->withCount(['approvedComments as comments_count'])
             ->orderByDesc('date_published')
             ->orderByDesc('id')
             ->paginate(12);
@@ -56,6 +57,21 @@ class AuthorProfileController extends Controller
             : false;
         $canFollow = $user->isFollowableAuthor() && (!$currentUser || $currentUser->id !== $user->id);
 
+        $visiblePostIds = Post::visibleOnWebsite()->where('user_id', $user->id)->pluck('id');
+        $storiesCount = $visiblePostIds->count();
+        $totalViews = (int) Post::visibleOnWebsite()->where('user_id', $user->id)->sum('pageviews');
+        $avgRating = $storiesCount > 0
+            ? round((float) (DB::table('novel_ratings')->whereIn('post_id', $visiblePostIds)->avg('rating') ?? 0), 1)
+            : 0.0;
+        $totalReactions = $storiesCount > 0
+            ? (int) (DB::table('reactions')->whereIn('post_id', $visiblePostIds)
+                ->selectRaw('COALESCE(SUM(re_like + re_love + re_funny + re_angry + re_sad + re_wow), 0) as total')
+                ->value('total') ?? 0)
+            : 0;
+        $totalComments = $storiesCount > 0
+            ? (int) DB::table('comments')->whereIn('post_id', $visiblePostIds)->where('status', 1)->count()
+            : 0;
+
         return view('frontend.author.profile', [
             'author' => $user,
             'posts' => $posts,
@@ -65,6 +81,13 @@ class AuthorProfileController extends Controller
             'followingList' => $followingList,
             'isFollowing' => $isFollowing,
             'canFollow' => $canFollow,
+            'authorStats' => [
+                'total_views' => $totalViews,
+                'stories_count' => $storiesCount,
+                'avg_rating' => $avgRating,
+                'total_reactions' => $totalReactions,
+                'total_comments' => $totalComments,
+            ],
             'title' => ($user->name ?? $user->username) . ' - Profile | Suja Chandran Novels',
         ]);
     }

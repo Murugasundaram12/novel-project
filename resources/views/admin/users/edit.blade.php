@@ -50,15 +50,25 @@
                         class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                 </div>
 
-                <!-- 2. Slug -->
-                <div>
-                    <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
-                        Slug
-                    </label>
-                    <input type="text" name="slug" value="{{ old('slug', $user->slug) }}"
-                        placeholder="Slug"
-                        class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                    <p class="text-[11px] text-gray-400 mt-1">Used in author public profile url: <code>/profile/{slug}</code></p>
+                <!-- 2. Slug & Phone -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                            Slug
+                        </label>
+                        <input type="text" name="slug" value="{{ old('slug', $user->slug) }}"
+                            placeholder="Slug"
+                            class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                        <p class="text-[11px] text-gray-400 mt-1">Used in author public profile url: <code>/profile/{slug}</code></p>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                            Phone Number
+                        </label>
+                        <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30"
+                            placeholder="+91 98765 43210"
+                            class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                    </div>
                 </div>
 
                 <!-- 3. About Me -->
