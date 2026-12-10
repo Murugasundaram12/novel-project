@@ -233,6 +233,7 @@ class AdminCompetitionsHardeningTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.competitions.store'), [
                 'title' => 'Nullable Start Contest',
+                'category_id' => $catRomance->id,
                 'start_date' => null,
                 'end_date' => '2026-12-31',
                 'status' => 'live',
@@ -242,6 +243,7 @@ class AdminCompetitionsHardeningTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.competitions.store'), [
                 'title' => 'Bad Date Contest',
+                'category_id' => $catRomance->id,
                 'start_date' => '2026-12-31',
                 'end_date' => '2026-12-01',
                 'status' => 'live',
@@ -316,6 +318,7 @@ class AdminCompetitionsHardeningTest extends TestCase
         $otherComp = Competition::create([
             'title' => 'Second Contest',
             'slug' => 'second-contest',
+            'category_id' => $catRomance->id,
             'status' => 'completed',
             'created_by' => $admin->id,
         ]);

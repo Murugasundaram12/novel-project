@@ -481,7 +481,7 @@
         @endif
 
         <!-- FORMAT 1: VIDEO EMBED / PLAYER -->
-        @if ($post->post_type === 'video' || !empty($post->video_embed_code) || !empty($post->video_url))
+        @if ($post->post_type === 'video' || !empty($post->video_embed_code) || !empty($post->video_url) || !empty($post->video_path))
           <div class="post-video-player-box" style="margin-bottom: 2.5rem; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12);">
             @if (!empty($post->video_embed_code))
               <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;">
@@ -506,6 +506,11 @@
                   </a>
                 </div>
               @endif
+            @elseif (!empty($post->video_path))
+              <video controls preload="metadata" style="width: 100%; max-height: 520px; display: block; background: #000;">
+                <source src="{{ asset($post->video_path) }}">
+                Your browser does not support HTML5 video playback.
+              </video>
             @endif
           </div>
         @endif

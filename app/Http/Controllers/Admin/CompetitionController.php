@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Competition;
 use App\Models\CompetitionAuditLog;
 use App\Models\CompetitionEntry;
+use App\Models\Post;
 use App\Services\HtmlSanitizerService;
 use App\Services\RankingService;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CompetitionController extends Controller
@@ -56,7 +58,11 @@ class CompetitionController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'badge_text' => 'nullable|string|max:100',
-            'category_id' => 'nullable|integer|exists:categories,id',
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(fn ($q) => $q->where('parent_id', 0)),
+            ],
             'description' => 'nullable|string|max:5000',
             'rules' => 'nullable|string',
             'prize_pool' => 'nullable|string|max:100',
@@ -103,7 +109,11 @@ class CompetitionController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'badge_text' => 'nullable|string|max:100',
-            'category_id' => 'nullable|integer|exists:categories,id',
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(fn ($q) => $q->where('parent_id', 0)),
+            ],
             'description' => 'nullable|string|max:5000',
             'rules' => 'nullable|string',
             'prize_pool' => 'nullable|string|max:100',
@@ -212,6 +222,22 @@ class CompetitionController extends Controller
 
     public function approveEntry(Request $request, CompetitionEntry $entry): RedirectResponse
     {
+        $entry->loadMissing(['competition', 'post']);
+        $competition = $entry->competition;
+        $post = $entry->post;
+
+        if (!$competition || !$competition->category_id) {
+            return back()->with('error', 'Cannot approve entry: competition does not have a valid category assigned.');
+        }
+
+        if (!$post || !Post::visibleOnWebsite()->where('id', $post->id)->exists()) {
+            return back()->with('error', 'Cannot approve entry: story is no longer published or visible on the website.');
+        }
+
+        if ((int) $post->category_id !== (int) $competition->category_id) {
+            return back()->with('error', 'Cannot approve entry: story category does not match the competition category.');
+        }
+
         $entry->update([
             'status' => 'approved',
             'admin_note' => $request->input('admin_note'),

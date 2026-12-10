@@ -177,6 +177,17 @@
                                         class="w-4 h-4 text-[#5b52a3] accent-[#5b52a3] rounded focus:ring-[#5b52a3] cursor-pointer">
                                 </div>
                             </div>
+
+                            @if ($post->post_type === 'gallery' || $post->post_type === 'sorted_list')
+                            <!-- Show Item Numbers -->
+                            <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                                <span class="sm:col-span-4 font-semibold text-gray-700 dark:text-gray-300">Show Item Numbers</span>
+                                <div class="sm:col-span-8">
+                                    <input type="checkbox" name="show_item_numbers" value="1" {{ old('show_item_numbers', $post->show_item_numbers) ? 'checked' : '' }}
+                                        class="w-4 h-4 text-[#5b52a3] accent-[#5b52a3] rounded focus:ring-[#5b52a3] cursor-pointer">
+                                </div>
+                            </div>
+                            @endif
                         </div>
 
                         <!-- Tags -->
@@ -507,9 +518,13 @@
                         <div>
                             <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">Or Upload New Video File (MP4, WebM, MOV, AVI)</label>
                             @if (!empty($post->video_path))
-                                <p class="mb-1.5 text-xs text-gray-500 dark:text-gray-400">
-                                    Current video: <span class="font-mono">{{ basename($post->video_path) }}</span>
-                                </p>
+                                <div class="mb-2 flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                    <span>Current video: <span class="font-mono">{{ basename($post->video_path) }}</span></span>
+                                    <label class="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400 cursor-pointer">
+                                        <input type="checkbox" name="remove_video_file" value="1" class="accent-red-600 rounded">
+                                        <span>Remove uploaded video</span>
+                                    </label>
+                                </div>
                             @endif
                             <input type="file" name="video_file" accept="video/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#5b52a3]/10 file:text-[#5b52a3]">
                         </div>
@@ -525,9 +540,13 @@
                         <div>
                             <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">Upload New Audio File (MP3, WAV, OGG, M4A)</label>
                             @if (!empty($post->audio_path))
-                                <p class="mb-1.5 text-xs text-gray-500 dark:text-gray-400">
-                                    Current audio: <span class="font-mono">{{ basename($post->audio_path) }}</span>
-                                </p>
+                                <div class="mb-2 flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                    <span>Current audio: <span class="font-mono">{{ basename($post->audio_path) }}</span></span>
+                                    <label class="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400 cursor-pointer">
+                                        <input type="checkbox" name="remove_audio_file" value="1" class="accent-red-600 rounded">
+                                        <span>Remove uploaded audio</span>
+                                    </label>
+                                </div>
                             @endif
                             <input type="file" name="audio_file" accept="audio/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#5b52a3]/10 file:text-[#5b52a3]">
                         </div>
@@ -848,8 +867,8 @@
                                                                 <option value="">Select a result</option>
                                                                 @foreach ($existingResults as $rIdx => $rOpt)
                                                                     @php
-                                                                        $optVal = $rOpt->id ? (string)$rOpt->id : (string)$rIdx;
-                                                                        $isMatch = ($aItem->assigned_result_id == $rOpt->id) || ($aItem->assigned_result_id === $rIdx);
+                                                                        $optVal = (string) $rIdx;
+                                                                        $isMatch = ($rOpt->id && $aItem->assigned_result_id == $rOpt->id) || ((string) $aItem->assigned_result_id === (string) $rIdx);
                                                                     @endphp
                                                                     <option value="{{ $optVal }}" {{ $isMatch ? 'selected' : '' }}># {{ $rIdx + 1 }} - {{ $rOpt->result_title ?: 'Result ' . ($rIdx + 1) }}</option>
                                                                 @endforeach
@@ -1265,7 +1284,7 @@
                         <div class="relative w-full h-44 rounded border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center overflow-hidden">
                             <template x-if="previewUrl">
                                 <div class="relative w-full h-full">
-                                    <img :src="previewUrl" class="w-full h-full object-cover rounded" alt="Main preview">
+                                    <img :src="previewUrl" x-on:load="imageLoadError = false" x-on:error="imageLoadError = true; previewUrl = null" class="w-full h-full object-cover rounded" alt="Main preview">
                                     <!-- Red 'x' remove button matching screenshot -->
                                     <button type="button" @click="clearImage()"
                                         class="absolute top-2 right-2 flex items-center justify-center w-6 h-6 rounded-full bg-red-600 text-white hover:bg-red-700 shadow transition cursor-pointer"
@@ -1287,14 +1306,16 @@
                             </template>
                         </div>
                         <input type="file" id="main_image_input" name="main_image" accept="image/*" class="hidden" @change="onFileChange($event)">
+                        <input type="hidden" name="remove_main_image" x-model="removeMainImage">
                     </div>
 
                     <div class="space-y-3">
                         <div>
                             <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">or Add Image Url</label>
-                            <input type="url" name="image_url" x-model="imageUrlInput" @input="onUrlInput()"
+                            <input type="url" name="image_url" x-model="imageUrlInput" @input="onUrlInput()" @blur="onUrlBlur()"
                                 placeholder="Add Image Url"
                                 class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                            <p x-show="imageLoadError" x-cloak class="mt-1 text-[11px] text-red-500">Invalid or unreachable image URL.</p>
                         </div>
 
                         <div>
@@ -1325,6 +1346,10 @@
                         @foreach ($post->additionalImages as $addImg)
                             <div class="relative h-16 rounded border border-gray-200 overflow-hidden bg-gray-50">
                                 <img src="{{ asset($addImg->image_default ?? $addImg->image_path) }}" class="w-full h-full object-cover">
+                                <label class="absolute top-1 right-1 inline-flex items-center gap-0.5 rounded bg-red-600/90 px-1 py-0.5 text-[10px] font-semibold text-white cursor-pointer" title="Mark to remove">
+                                    <input type="checkbox" name="remove_additional_images[]" value="{{ $addImg->id }}" class="h-3 w-3 accent-white">
+                                    <span>×</span>
+                                </label>
                             </div>
                         @endforeach
                         <template x-for="(p, i) in previews" :key="i">
@@ -1351,9 +1376,15 @@
                     <!-- Existing files -->
                     <div class="mt-3 space-y-1.5">
                         @foreach ($post->files as $file)
-                            <div class="flex items-center justify-between text-xs p-1.5 rounded bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                            <div class="flex items-center justify-between gap-2 text-xs p-1.5 rounded bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                                 <span class="truncate font-mono">{{ $file->file_name }}</span>
-                                <span class="text-gray-400 shrink-0 ml-2">{{ $file->file_size }}</span>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-gray-400">{{ $file->file_size }}</span>
+                                    <label class="inline-flex items-center gap-1 text-red-600 dark:text-red-400 cursor-pointer" title="Remove file">
+                                        <input type="checkbox" name="remove_post_files[]" value="{{ $file->id }}" class="h-3.5 w-3.5 accent-red-600 rounded">
+                                        <span>×</span>
+                                    </label>
+                                </div>
                             </div>
                         @endforeach
                         <template x-for="(f, i) in files" :key="i">
@@ -1377,8 +1408,8 @@
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">Language</label>
                         <select name="lang_id" class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
-                            <option value="1" {{ $post->lang_id == 1 ? 'selected' : '' }}>Tamil</option>
-                            <option value="2" {{ $post->lang_id == 2 ? 'selected' : '' }}>English</option>
+                            <option value="1" {{ old('lang_id', $post->lang_id) == 1 ? 'selected' : '' }}>Tamil</option>
+                            <option value="2" {{ old('lang_id', $post->lang_id) == 2 ? 'selected' : '' }}>English</option>
                         </select>
                     </div>
 
@@ -1388,7 +1419,7 @@
                             class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                             <option value="">Select Category</option>
                             @foreach ($categories as $cat)
-                                <option value="{{ $cat->id }}" {{ $post->category_id == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                                <option value="{{ $cat->id }}" {{ old('category_id', $post->category_id) == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -1399,7 +1430,7 @@
                             class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                             <option value="">Select Subcategory</option>
                             @foreach ($subcategories as $sub)
-                                <option value="{{ $sub->id }}" {{ $post->subcategory_id == $sub->id ? 'selected' : '' }}>{{ $sub->name }}</option>
+                                <option value="{{ $sub->id }}" {{ old('subcategory_id', $post->subcategory_id) == $sub->id ? 'selected' : '' }}>{{ $sub->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -1418,14 +1449,14 @@
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">Date Published</label>
                         <input type="datetime-local" name="date_published"
-                            value="{{ $post->date_published ? \Carbon\Carbon::parse($post->date_published)->format('Y-m-d\TH:i') : now()->format('Y-m-d\TH:i') }}"
+                            value="{{ old('date_published', $post->date_published ? \Carbon\Carbon::parse($post->date_published)->format('Y-m-d\TH:i') : '') }}"
                             class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                     </div>
 
                     <!-- Scheduled Post -->
                     <div class="pt-1">
                         <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
-                            <input type="checkbox" name="scheduled_post" value="1" {{ $post->is_scheduled ? 'checked' : '' }} class="accent-[#5b52a3] rounded">
+                            <input type="checkbox" name="scheduled_post" value="1" {{ old('scheduled_post', $post->is_scheduled) ? 'checked' : '' }} class="accent-[#5b52a3] rounded">
                             <span>Scheduled Post</span>
                         </label>
                     </div>
@@ -1645,7 +1676,7 @@
                                 </button>
                             </div>
                             <div style="width: 100%;">
-                                <textarea id="gallery_item_editor_${newIdx}" name="gallery_contents[]" class="gallery-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;"></textarea>
+                                <textarea id="gallery_item_editor_${newIdx}" name="gallery_descriptions[]" class="gallery-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;"></textarea>
                             </div>
                         </div>
                     </div>
@@ -1924,10 +1955,9 @@
         const resultItems = document.querySelectorAll('.quiz-result-item');
         resultItems.forEach((rItem, idx) => {
             const titleInput = rItem.querySelector('input[name="quiz_result_titles[]"]');
-            const idInput = rItem.querySelector('input[name="quiz_result_ids[]"]');
-            const val = idInput && idInput.value ? idInput.value : idx.toString();
+            const val = idx.toString();
             const title = (titleInput && titleInput.value.trim()) ? titleInput.value.trim() : ('Result ' + (idx + 1));
-            const isSel = (selectedVal !== '' && selectedVal.toString() === val.toString()) ? 'selected' : '';
+            const isSel = (selectedVal !== '' && selectedVal.toString() === val) ? 'selected' : '';
             options += `<option value="${val}" ${isSel}># ${idx + 1} - ${title}</option>`;
         });
         return options;
@@ -2059,6 +2089,64 @@
         grid.insertAdjacentHTML('beforeend', ansHtml);
     }
 
+    function reindexQuizAnswers(grid, qIdx) {
+        if (!grid) return;
+        grid.setAttribute('data-question-index', String(qIdx));
+        const cards = grid.querySelectorAll('.quiz-answer-card');
+        cards.forEach((card, aIdx) => {
+            card.setAttribute('data-answer-index', String(aIdx));
+            const existingImg = card.querySelector('.image-existing-input');
+            if (existingImg) existingImg.setAttribute('name', `quiz_answer_existing_images[${qIdx}][]`);
+            const urlImg = card.querySelector('.image-url-input');
+            if (urlImg) urlImg.setAttribute('name', `quiz_answer_image_urls[${qIdx}][]`);
+            const fileImg = card.querySelector('.image-file-input');
+            if (fileImg) fileImg.setAttribute('name', `quiz_answer_images[${qIdx}][]`);
+            const textInput = card.querySelector('input[type="text"]');
+            if (textInput) textInput.setAttribute('name', `quiz_answers[${qIdx}][]`);
+            const radio = card.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.setAttribute('name', `quiz_correct_answers[${qIdx}]`);
+                radio.value = String(aIdx);
+            }
+            const resSelect = card.querySelector('.quiz-answer-result-select');
+            if (resSelect) resSelect.setAttribute('name', `quiz_answer_results[${qIdx}][]`);
+        });
+    }
+
+    function reindexQuizQuestions() {
+        const container = document.getElementById('quiz-questions-container');
+        if (!container) return;
+        const items = container.querySelectorAll('.quiz-question-item');
+        items.forEach((qItem, qIdx) => {
+            const num = qIdx + 1;
+            qItem.setAttribute('data-question-index', String(num));
+            const numLabel = qItem.querySelector('.question-number-label');
+            if (numLabel) numLabel.textContent = '# ' + num;
+            const orderInput = qItem.querySelector('input[name="quiz_question_orders[]"]');
+            if (orderInput) orderInput.value = String(num);
+            const grid = qItem.querySelector('.quiz-answers-grid');
+            if (grid) reindexQuizAnswers(grid, qIdx);
+        });
+        quizQuestionCount = items.length;
+    }
+
+    function removeQuizQuestion(btn) {
+        const container = document.getElementById('quiz-questions-container');
+        if (!container) return;
+        const items = container.querySelectorAll('.quiz-question-item');
+        if (items.length <= 1) {
+            alert('A quiz must have at least 1 question.');
+            return;
+        }
+        const qItem = btn.closest('.quiz-question-item');
+        const textarea = qItem?.querySelector('.quiz-tinymce-editor');
+        if (textarea && textarea.id && typeof tinymce !== 'undefined') {
+            tinymce.get(textarea.id)?.remove();
+        }
+        qItem?.remove();
+        reindexQuizQuestions();
+    }
+
     function removeQuizAnswer(btn) {
         const grid = btn.closest('.quiz-answers-grid');
         const card = btn.closest('.quiz-answer-card');
@@ -2067,6 +2155,10 @@
             return;
         }
         card?.remove();
+        if (grid) {
+            const qIdx = parseInt(grid.getAttribute('data-question-index') || '0', 10);
+            reindexQuizAnswers(grid, qIdx);
+        }
     }
 
     function addQuizQuestion() {
@@ -2481,20 +2573,66 @@
         return {
             previewUrl: initialUrl || null,
             imageUrlInput: initialInputUrl || '',
+            removeMainImage: '0',
+            imageLoadError: false,
+            urlDebounceTimer: null,
+            isValidHttpImageUrl(val) {
+                if (!val) return false;
+                try {
+                    const parsed = new URL(val.trim());
+                    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+                        (parsed.hostname === 'localhost' || parsed.hostname.includes('.'));
+                } catch {
+                    return false;
+                }
+            },
             onFileChange(e) {
                 const file = e.target.files[0];
                 if (file) {
+                    this.imageLoadError = false;
                     this.previewUrl = URL.createObjectURL(file);
+                    this.removeMainImage = '0';
                 }
             },
             onUrlInput() {
-                if (this.imageUrlInput && this.imageUrlInput.startsWith('http')) {
-                    this.previewUrl = this.imageUrlInput;
+                if (this.urlDebounceTimer) clearTimeout(this.urlDebounceTimer);
+                const val = (this.imageUrlInput || '').trim();
+                if (!val) {
+                    this.previewUrl = null;
+                    this.imageLoadError = false;
+                    return;
+                }
+                this.urlDebounceTimer = setTimeout(() => {
+                    if (this.isValidHttpImageUrl(val)) {
+                        this.imageLoadError = false;
+                        this.previewUrl = val;
+                        this.removeMainImage = '0';
+                    }
+                }, 450);
+            },
+            onUrlBlur() {
+                if (this.urlDebounceTimer) clearTimeout(this.urlDebounceTimer);
+                const val = (this.imageUrlInput || '').trim();
+                if (!val) {
+                    this.previewUrl = null;
+                    this.imageLoadError = false;
+                    return;
+                }
+                if (this.isValidHttpImageUrl(val)) {
+                    this.imageLoadError = false;
+                    this.previewUrl = val;
+                    this.removeMainImage = '0';
+                } else {
+                    this.previewUrl = null;
+                    this.imageLoadError = true;
                 }
             },
             clearImage() {
+                if (this.urlDebounceTimer) clearTimeout(this.urlDebounceTimer);
                 this.previewUrl = null;
                 this.imageUrlInput = '';
+                this.imageLoadError = false;
+                this.removeMainImage = '1';
                 const input = document.getElementById('main_image_input');
                 if (input) input.value = '';
             }

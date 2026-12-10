@@ -1261,7 +1261,7 @@
                         <div class="relative w-full h-44 rounded border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center overflow-hidden">
                             <template x-if="previewUrl">
                                 <div class="relative w-full h-full">
-                                    <img :src="previewUrl" class="w-full h-full object-cover rounded" alt="Main preview">
+                                    <img :src="previewUrl" x-on:load="imageLoadError = false" x-on:error="imageLoadError = true; previewUrl = null" class="w-full h-full object-cover rounded" alt="Main preview">
                                     <!-- Red 'x' remove button matching screenshot -->
                                     <button type="button" @click="clearImage()"
                                         class="absolute top-2 right-2 flex items-center justify-center w-6 h-6 rounded-full bg-red-600 text-white hover:bg-red-700 shadow transition cursor-pointer"
@@ -1288,9 +1288,10 @@
                     <div class="space-y-3">
                         <div>
                             <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">or Add Image Url</label>
-                            <input type="url" name="image_url" x-model="imageUrlInput" @input="onUrlInput()"
+                            <input type="url" name="image_url" x-model="imageUrlInput" @input="onUrlInput()" @blur="onUrlBlur()"
                                 placeholder="Add Image Url"
                                 class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                            <p x-show="imageLoadError" x-cloak class="mt-1 text-[11px] text-red-500">Invalid or unreachable image URL.</p>
                         </div>
 
                         <div>
@@ -2513,20 +2514,61 @@
         return {
             previewUrl: null,
             imageUrlInput: '',
+            imageLoadError: false,
+            urlDebounceTimer: null,
+            isValidHttpImageUrl(val) {
+                if (!val) return false;
+                try {
+                    const parsed = new URL(val.trim());
+                    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+                        (parsed.hostname === 'localhost' || parsed.hostname.includes('.'));
+                } catch {
+                    return false;
+                }
+            },
             onFileChange(e) {
                 const file = e.target.files[0];
                 if (file) {
+                    this.imageLoadError = false;
                     this.previewUrl = URL.createObjectURL(file);
                 }
             },
             onUrlInput() {
-                if (this.imageUrlInput && this.imageUrlInput.startsWith('http')) {
-                    this.previewUrl = this.imageUrlInput;
+                if (this.urlDebounceTimer) clearTimeout(this.urlDebounceTimer);
+                const val = (this.imageUrlInput || '').trim();
+                if (!val) {
+                    this.previewUrl = null;
+                    this.imageLoadError = false;
+                    return;
+                }
+                this.urlDebounceTimer = setTimeout(() => {
+                    if (this.isValidHttpImageUrl(val)) {
+                        this.imageLoadError = false;
+                        this.previewUrl = val;
+                    }
+                }, 450);
+            },
+            onUrlBlur() {
+                if (this.urlDebounceTimer) clearTimeout(this.urlDebounceTimer);
+                const val = (this.imageUrlInput || '').trim();
+                if (!val) {
+                    this.previewUrl = null;
+                    this.imageLoadError = false;
+                    return;
+                }
+                if (this.isValidHttpImageUrl(val)) {
+                    this.imageLoadError = false;
+                    this.previewUrl = val;
+                } else {
+                    this.previewUrl = null;
+                    this.imageLoadError = true;
                 }
             },
             clearImage() {
+                if (this.urlDebounceTimer) clearTimeout(this.urlDebounceTimer);
                 this.previewUrl = null;
                 this.imageUrlInput = '';
+                this.imageLoadError = false;
                 const input = document.getElementById('main_image_input');
                 if (input) input.value = '';
             }

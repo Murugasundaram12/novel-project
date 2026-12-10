@@ -174,7 +174,7 @@
                                             <form action="{{ route('admin.competitions.entries.winner', $entry) }}" method="POST" class="inline-flex items-center gap-1">
                                                 @csrf
                                                 <input type="hidden" name="is_winner" value="1">
-                                                <select name="winner_rank" class="rounded border border-gray-300 px-1.5 py-0.5 text-xs" title="Official Winner Rank (1-3)">
+                                                <select name="winner_rank" class="rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-white" title="Official Winner Rank (1-3)">
                                                     @foreach ([1, 2, 3] as $rOpt)
                                                         <option value="{{ $rOpt }}" @selected($rankedRow->rank === $rOpt)>#{{ $rOpt }}</option>
                                                     @endforeach

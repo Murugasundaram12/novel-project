@@ -161,7 +161,8 @@ class CategoryController extends Controller
      */
     public function createSubcategory()
     {
-        $parentCategories = Category::parents()->get();
+        $selectedLangId = (int) old('lang_id', 1);
+        $parentCategories = Category::parents($selectedLangId)->get();
 
         return view('pages.categories.create_sub', [
             'title' => 'Add Subcategory',

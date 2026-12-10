@@ -27,7 +27,8 @@ class AdminAuthTest extends TestCase
     {
         $response = $this->get('/admin/login');
         $response->assertStatus(200);
-        $response->assertSee('admin@gmail.com');
+        $response->assertDontSee('admin123');
+        $response->assertDontSee('value="admin@gmail.com"', false);
     }
 
     public function test_legacy_login_url_redirects_to_admin_login(): void
@@ -104,7 +105,7 @@ class AdminAuthTest extends TestCase
             'email' => 'newadmin@gmail.com',
         ]);
 
-        $response->assertRedirect(route('profile'));
+        $response->assertRedirect(url('/admin/profile'));
         $response->assertSessionHas('success');
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
@@ -121,7 +122,7 @@ class AdminAuthTest extends TestCase
             'password_confirmation' => 'newsecret123',
         ]);
 
-        $response->assertRedirect(route('profile'));
+        $response->assertRedirect(url('/admin/profile'));
         $response->assertSessionHas('success');
 
         // Verify newly set password allows login

@@ -196,6 +196,7 @@ class CompetitionLeaderboardTest extends TestCase
         $competition = Competition::create([
             'title' => 'Zero Metric Contest',
             'slug' => 'zero-metric-contest',
+            'category_id' => $category->id,
             'status' => 'live',
             'created_by' => $author->id,
         ]);

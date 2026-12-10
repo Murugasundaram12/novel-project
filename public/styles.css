@@ -10,6 +10,7 @@
    ========================================================================== */
 
 :root, [data-theme="violet"] {
+  color-scheme: dark;
   --bg-dark: #07070d;
   --bg-card: rgba(18, 18, 28, 0.75);
   --bg-card-hover: rgba(28, 28, 42, 0.85);
@@ -144,6 +145,7 @@
 
 /* Light Theme Variables Toggle */
 [data-theme="light"], body.light-theme {
+  color-scheme: light;
   --bg-dark: #f8fafc;
   --bg-card: rgba(255, 255, 255, 0.88);
   --bg-card-hover: rgba(241, 245, 249, 0.98);
@@ -2872,6 +2874,14 @@ svg.lucide, i[data-lucide], svg {
   min-width: 220px;
 }
 
+@media (max-width: 900px) {
+  .more-dropdown-panel {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 2rem);
+  }
+}
+
 .more-has-submenu {
   position: relative;
 }
@@ -2947,6 +2957,64 @@ svg.lucide, i[data-lucide], svg {
 
 .nav-search-field:focus {
   border-color: var(--primary-light);
+}
+
+/* Global Native Dropdown (select/option) Dark & Light Theme Readability */
+select,
+select.nav-search-field {
+  background-color: #131320;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.16);
+  color-scheme: dark;
+}
+
+select:focus,
+select.nav-search-field:focus {
+  border-color: var(--primary-light);
+  outline: none;
+}
+
+select option,
+select optgroup {
+  background-color: #131320;
+  color: #f8fafc;
+}
+
+select option:checked {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+select option:disabled,
+select:disabled {
+  color: #64748b;
+  background-color: #0b0b12;
+}
+
+[data-theme="light"] select,
+[data-theme="light"] select.nav-search-field,
+body.light-theme select,
+body.light-theme select.nav-search-field {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.18);
+  color-scheme: light;
+}
+
+[data-theme="light"] select option,
+[data-theme="light"] select optgroup,
+body.light-theme select option,
+body.light-theme select optgroup {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme="light"] select option:disabled,
+[data-theme="light"] select:disabled,
+body.light-theme select option:disabled,
+body.light-theme select:disabled {
+  color: #94a3b8;
+  background-color: #f1f5f9;
 }
 
 .nav-search-submit-btn {

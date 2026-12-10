@@ -83,11 +83,13 @@ class CompetitionFrontendController extends Controller
     public function entryRequestForm(): View
     {
         $liveCompetitions = Competition::query()
+            ->with('category')
             ->whereIn('status', ['live', 'upcoming'])
             ->orderByDesc('id')
             ->get();
 
         $myPosts = Post::visibleOnWebsite()
+            ->with('category')
             ->where('user_id', Auth::id())
             ->orderByDesc('id')
             ->get();
@@ -131,7 +133,7 @@ class CompetitionFrontendController extends Controller
             return back()->with('error', 'You can only submit your own published story.');
         }
 
-        if ($competition->category_id && (int) $post->category_id !== (int) $competition->category_id) {
+        if (!$competition->category_id || (int) $post->category_id !== (int) $competition->category_id) {
             return back()->with('error', 'Your story must belong to this competition\'s required category.');
         }
 

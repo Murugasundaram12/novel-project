@@ -310,7 +310,7 @@ class RankingService
             ->where('competition_id', $competition->id)
             ->where('status', 'approved')
             ->where('is_disqualified', false)
-            ->whereHas('post', fn ($q) => $q->visibleOnWebsite())
+            ->whereHas('post', fn ($q) => $q->visibleOnWebsite()->when($competition->category_id, fn ($cq) => $cq->where('category_id', $competition->category_id)))
             ->with([
                 'author',
                 'post' => fn ($q) => $q->with(['category', 'user', 'reactions'])

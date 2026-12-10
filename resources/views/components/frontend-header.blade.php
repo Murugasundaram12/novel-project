@@ -173,16 +173,26 @@
         dropdown.addEventListener('mouseenter', show);
         dropdown.addEventListener('mouseleave', hide);
 
-        // Multi-category megamenu sidebar hover filtering
+        // Multi-category megamenu sidebar hover, focus, and click filtering
         const sidebarLinks = item.querySelectorAll('.mega-sidebar-link[data-mega-target]');
         const panels = item.querySelectorAll('.mega-posts-panel[data-mega-panel]');
         if (sidebarLinks.length && panels.length) {
-          sidebarLinks.forEach(link => {
-            link.addEventListener('mouseenter', () => {
-              const target = link.getAttribute('data-mega-target');
-              sidebarLinks.forEach(l => l.classList.toggle('active', l === link));
-              panels.forEach(p => p.classList.toggle('active', p.getAttribute('data-mega-panel') === target));
+          const activateTarget = (link) => {
+            const target = link.getAttribute('data-mega-target');
+            sidebarLinks.forEach(l => {
+              const isMatch = l === link;
+              l.classList.toggle('active', isMatch);
+              if (l.hasAttribute('aria-selected')) {
+                l.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+              }
             });
+            panels.forEach(p => p.classList.toggle('active', p.getAttribute('data-mega-panel') === target));
+          };
+
+          sidebarLinks.forEach(link => {
+            link.addEventListener('mouseenter', () => activateTarget(link));
+            link.addEventListener('focus', () => activateTarget(link));
+            link.addEventListener('click', () => activateTarget(link));
           });
         }
       });
@@ -288,7 +298,11 @@
       const href = mainLink ? mainLink.getAttribute('href') : '#';
 
       const subLinks = [];
-      li.querySelectorAll('.mega-sidebar-link[data-mega-target^="sub-"], .nav-dropdown .dropdown-link').forEach(sub => {
+      const catLinks = li.querySelectorAll('.mega-sidebar-link[data-mega-target^="cat-"]');
+      const overflowSources = catLinks.length
+        ? catLinks
+        : li.querySelectorAll('.mega-sidebar-link[data-mega-target^="sub-"], .nav-dropdown .dropdown-link');
+      overflowSources.forEach(sub => {
         subLinks.push({
           text: (sub.querySelector('span')?.textContent || sub.textContent).trim(),
           href: sub.getAttribute('href') || '#'

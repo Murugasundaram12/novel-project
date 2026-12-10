@@ -144,7 +144,7 @@ class AuthController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'Invalid email or password. Please use admin@gmail.com and admin123',
+            'email' => 'Invalid email or password.',
         ])->withInput($request->only('email'));
     }
 

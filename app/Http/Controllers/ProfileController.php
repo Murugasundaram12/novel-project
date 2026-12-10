@@ -54,7 +54,11 @@ class ProfileController extends Controller
 
         $user->save();
 
-        return redirect()->route('profile')
+        $target = checkUserPermission('admin_panel_access', $user)
+            ? url('/admin/profile')
+            : route('profile');
+
+        return redirect($target)
             ->with('success', '(Profile updated successfully)!');
     }
 }

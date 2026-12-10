@@ -77,21 +77,27 @@ class DynamicNavigationBarTest extends TestCase
             'page_type' => 'link',
         ]);
 
-        // Homepage: Home item is active
+        // Homepage: Home item is active and all 8 fixed items + custom More items render
         $homeRes = $this->get(route('home'));
         $homeRes->assertOk()
             ->assertSee('dynamic-navigation-bar', false)
+            ->assertSee('Rankings')
+            ->assertSee('Writers')
+            ->assertSee('Competitions')
+            ->assertSee('Stories')
+            ->assertSee('Genre')
             ->assertSee('Romance')
-            ->assertSee('About Us')
+            ->assertSee('About')
+            ->assertSee('Contact Us')
             ->assertSee('more-nav-item', false)
             ->assertSee('Community')
             ->assertSee('Contests')
             ->assertSee('more-has-submenu', false);
 
-        // Category route: Romance nav-item gets active state
+        // Category route: Genre nav-item gets active state
         $this->get(route('frontend.category', $cat1->name_slug))
             ->assertOk()
-            ->assertSee('nav-item has-mega-menu active', false);
+            ->assertSee('nav-item has-dropdown has-mega-menu active', false);
     }
 
     public function test_multi_category_and_single_category_megamenus_and_standard_dropdown(): void
@@ -171,13 +177,13 @@ class DynamicNavigationBarTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('nav-mega-menu--multi', false)
-            ->assertSee('data-mega-target="all"', false)
-            ->assertSee('data-mega-target="sub-' . $subCat->id . '"', false)
-            ->assertSee('Thriller Mega Post')
-            ->assertSee('nav-mega-menu--single', false)
-            ->assertSee('Poetry Single Post')
-            ->assertSee('nav-item has-dropdown', false)
+            ->assertSee('nav-mega-menu', false)
+            ->assertSee('Novels')
+            ->assertSee('Thriller')
+            ->assertSee('Poetry')
+            ->assertSee('more-nav-item', false)
+            ->assertSee('Help')
+            ->assertSee('more-has-submenu', false)
             ->assertSee('FAQ');
     }
 
@@ -292,14 +298,15 @@ class DynamicNavigationBarTest extends TestCase
         $this->assertNotNull($aboutNode);
         $this->assertCount(0, $aboutNode->children);
 
-        // Verify English homepage renders Home, Historical Novels, Chola History, About Us, Contact Us, and resize JS
+        // Verify English homepage renders 8-item structure, Genre categories, About, Contact Us, and resize JS
         $this->withSession(['locale' => 'en'])
             ->get(route('home'))
             ->assertOk()
             ->assertSee('Home')
+            ->assertSee('Genre')
             ->assertSee('Historical Novels')
             ->assertSee('Chola History')
-            ->assertSee('About Us')
+            ->assertSee('About')
             ->assertSee('Contact Us')
             ->assertSee('recalculateNavbarOverflow', false);
 
@@ -312,8 +319,227 @@ class DynamicNavigationBarTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('முகப்பு')
+            ->assertSee('தரவரிசைகள்')
+            ->assertSee('எழுத்தாளர்கள்')
+            ->assertSee('போட்டிகள்')
+            ->assertSee('கதைகள்')
+            ->assertSee('வகைகள்')
+            ->assertSee('எங்களைப் பற்றி')
+            ->assertSee('தொடர்புக்கு')
             ->assertSee('Historical Novels')
             ->assertDontSee('About Us');
+    }
+
+    public function test_fixed_eight_item_bilingual_navbar_structure_and_deduplication(): void
+    {
+        $cat = Category::create([
+            'lang_id' => 2,
+            'name' => 'Romantic Novels',
+            'name_slug' => 'romantic-novels',
+            'parent_id' => 0,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        Category::create([
+            'lang_id' => 2,
+            'name' => 'Modern Romance',
+            'name_slug' => 'modern-romance',
+            'parent_id' => $cat->id,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        $taCat = Category::create([
+            'lang_id' => 1,
+            'name' => 'காதல் நாவல்கள்',
+            'name_slug' => 'kadhal-novels',
+            'parent_id' => 0,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        Category::create([
+            'lang_id' => 1,
+            'name' => 'சமூக நாவல்கள்',
+            'name_slug' => 'samuga-novels',
+            'parent_id' => $taCat->id,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        // Custom link pointing to an existing fixed destination (/writers) must not duplicate into More
+        Page::create([
+            'lang_id' => 2,
+            'title' => 'Duplicate Writers Link',
+            'slug' => 'dup-writers',
+            'link' => url('/writers'),
+            'page_order' => 1,
+            'parent_id' => 0,
+            'visibility' => 1,
+            'location' => 'main',
+            'page_type' => 'link',
+        ]);
+
+        // Distinct custom link should render inside More (...)
+        Page::create([
+            'lang_id' => 2,
+            'title' => 'Editorial Policy',
+            'slug' => 'editorial-policy',
+            'link' => '/editorial-policy',
+            'page_order' => 2,
+            'parent_id' => 0,
+            'visibility' => 1,
+            'location' => 'main',
+            'page_type' => 'link',
+        ]);
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Home',
+                'Rankings',
+                'Story Rankings',
+                'Writer Rankings',
+                'Writers',
+                'Competitions',
+                'Entry Request',
+                'All Winners',
+                'Competition Reviews',
+                'Discussions',
+                'Stories',
+                'Competition Stories',
+                'Regular Stories',
+                'Genre',
+                'Category',
+                'Subcategory',
+                'About',
+                'Contact Us',
+            ])
+            ->assertSee('Editorial Policy')
+            ->assertDontSee('Duplicate Writers Link');
+
+        $this->withSession(['locale' => 'ta'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'முகப்பு',
+                'தரவரிசைகள்',
+                'கதை தரவரிசைகள்',
+                'எழுத்தாளர் தரவரிசைகள்',
+                'எழுத்தாளர்கள்',
+                'போட்டிகள்',
+                'போட்டி நுழைவு கோரிக்கை',
+                'வெற்றியாளர்கள்',
+                'போட்டி மதிப்புரைகள்',
+                'கலந்துரையாடல்கள்',
+                'கதைகள்',
+                'போட்டிக் கதைகள்',
+                'வழக்கமான கதைகள்',
+                'வகைகள்',
+                'பிரிவுகள்',
+                'உட்பிரிவுகள்',
+                'எங்களைப் பற்றி',
+                'தொடர்புக்கு',
+            ]);
+    }
+
+    public function test_genre_megamenu_isolates_subcategories_per_category_and_handles_empty_state(): void
+    {
+        $romance = Category::create([
+            'lang_id' => 2,
+            'name' => 'Romance',
+            'name_slug' => 'romance',
+            'parent_id' => 0,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        $youthRomance = Category::create([
+            'lang_id' => 2,
+            'name' => 'Youth Romance',
+            'name_slug' => 'youth-romance',
+            'parent_id' => $romance->id,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        $mystery = Category::create([
+            'lang_id' => 2,
+            'name' => 'Mystery',
+            'name_slug' => 'mystery',
+            'parent_id' => 0,
+            'category_order' => 2,
+            'show_on_menu' => 1,
+        ]);
+
+        $detective = Category::create([
+            'lang_id' => 2,
+            'name' => 'Detective',
+            'name_slug' => 'detective',
+            'parent_id' => $mystery->id,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        $emptyCat = Category::create([
+            'lang_id' => 2,
+            'name' => 'Short Stories',
+            'name_slug' => 'short-stories',
+            'parent_id' => 0,
+            'category_order' => 3,
+            'show_on_menu' => 1,
+        ]);
+
+        $response = $this->withSession(['locale' => 'en'])->get(route('home'));
+        $response->assertOk();
+        $html = $response->getContent();
+
+        // First category is active by default
+        $this->assertStringContainsString('data-mega-target="cat-' . $romance->id . '"', $html);
+        $this->assertMatchesRegularExpression('/class="mega-sidebar-link active"[^>]*data-mega-target="cat-' . $romance->id . '"/', $html);
+
+        // Extract individual panels and confirm strict isolation (no cross-category mixing)
+        preg_match('/id="genre-panel-' . $romance->id . '"(.*?)id="genre-panel-' . $mystery->id . '"/s', $html, $romancePanel);
+        $this->assertNotEmpty($romancePanel[1] ?? '');
+        $this->assertStringContainsString('Youth Romance', $romancePanel[1]);
+        $this->assertStringNotContainsString('Detective', $romancePanel[1]);
+
+        preg_match('/id="genre-panel-' . $mystery->id . '"(.*?)id="genre-panel-' . $emptyCat->id . '"/s', $html, $mysteryPanel);
+        $this->assertNotEmpty($mysteryPanel[1] ?? '');
+        $this->assertStringContainsString('Detective', $mysteryPanel[1]);
+        $this->assertStringNotContainsString('Youth Romance', $mysteryPanel[1]);
+
+        preg_match('/id="genre-panel-' . $emptyCat->id . '"(.*?)<!-- 7\. About -->/s', $html, $emptyPanel);
+        $this->assertNotEmpty($emptyPanel[1] ?? '');
+        $this->assertStringContainsString('No subcategories available', $emptyPanel[1]);
+        $this->assertStringNotContainsString('Youth Romance', $emptyPanel[1]);
+        $this->assertStringNotContainsString('Detective', $emptyPanel[1]);
+
+        // Visiting Mystery category selects Mystery by default and route resolves 200
+        $catResponse = $this->withSession(['locale' => 'en'])->get(route('frontend.category', $mystery->name_slug));
+        $catResponse->assertOk();
+        $this->assertMatchesRegularExpression('/class="mega-sidebar-link active"[^>]*data-mega-target="cat-' . $mystery->id . '"/', $catResponse->getContent());
+
+        // Visiting subcategory route resolves 200 and selects parent category
+        $subResponse = $this->withSession(['locale' => 'en'])->get(route('frontend.subcategory', [$romance->name_slug, $youthRomance->name_slug]));
+        $subResponse->assertOk();
+        $this->assertMatchesRegularExpression('/class="mega-sidebar-link active"[^>]*data-mega-target="cat-' . $romance->id . '"/', $subResponse->getContent());
+
+        // Tamil empty state renders cleanly when category has no subcategories
+        $taEmpty = Category::create([
+            'lang_id' => 1,
+            'name' => 'கவிதைகள்',
+            'name_slug' => 'kavithaigal',
+            'parent_id' => 0,
+            'category_order' => 1,
+            'show_on_menu' => 1,
+        ]);
+
+        $taHtml = $this->withSession(['locale' => 'ta'])->get(route('home'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mega-panel="cat-' . $taEmpty->id . '"', $taHtml);
+        $this->assertStringContainsString('உட்பிரிவுகள் எதுவும் இல்லை', $taHtml);
     }
 
     public function test_navbar_profile_icon_links_directly_to_profile_page_without_dropdown(): void

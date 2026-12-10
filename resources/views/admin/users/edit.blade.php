@@ -186,12 +186,15 @@
                         </div>
 
                         <!-- Role -->
+                        @php
+                            $canChangeRole = checkUserPermission('change_user_roles') && (int)$user->id !== (int)auth()->id();
+                        @endphp
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
                                 Role <span class="text-red-500">*</span>
                             </label>
-                            <select name="role" required {{ (int)$user->id === (int)auth()->id() ? 'disabled' : '' }}
-                                class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                            <select name="role" required {{ !$canChangeRole ? 'disabled' : '' }}
+                                class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white {{ !$canChangeRole ? 'opacity-60 cursor-not-allowed' : '' }}">
                                 @if (auth()->user()->role === 'admin')
                                     <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Admin</option>
                                 @endif
@@ -199,7 +202,7 @@
                                 <option value="author" {{ old('role', $user->role) === 'author' ? 'selected' : '' }}>Author</option>
                                 <option value="user" {{ old('role', $user->role) === 'user' ? 'selected' : '' }}>User</option>
                             </select>
-                            @if ((int)$user->id === (int)auth()->id())
+                            @if (!$canChangeRole)
                                 <input type="hidden" name="role" value="{{ $user->role }}">
                             @endif
                         </div>

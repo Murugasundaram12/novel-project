@@ -29,9 +29,9 @@
                 <input type="text" name="badge_text" value="{{ old('badge_text') }}" placeholder="e.g. ANTI HERO - ROMANCE" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
             </div>
             <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Category</label>
-                <select name="category_id" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                    <option value="">-- Any Category --</option>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Category <span class="text-red-500">*</span></label>
+                <select name="category_id" required class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                    <option value="">-- Select Category --</option>
                     @foreach ($categories as $cat)
                         <option value="{{ $cat->id }}" @selected(old('category_id') == $cat->id)>{{ $cat->name }}</option>
                     @endforeach

@@ -1634,3 +1634,52 @@ pre code,
   text-align: left !important;
   unicode-bidi: isolate;
 }
+
+/* Global native <select> / <option> readability across Light and Dark modes */
+:root {
+  color-scheme: light;
+}
+
+:root.dark,
+html.dark,
+:root[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+
+select option,
+select optgroup {
+  background-color: #ffffff;
+  color: #1d2939;
+}
+
+select option:checked {
+  background-color: #465fff;
+  color: #ffffff;
+}
+
+select option:disabled {
+  color: #98a2b3;
+}
+
+.dark select {
+  color-scheme: dark;
+}
+
+.dark select option,
+.dark select optgroup,
+:root[data-color-scheme="dark"] select option,
+:root[data-color-scheme="dark"] select optgroup {
+  background-color: #1d2939;
+  color: #f2f4f7;
+}
+
+.dark select option:checked,
+:root[data-color-scheme="dark"] select option:checked {
+  background-color: #465fff;
+  color: #ffffff;
+}
+
+.dark select option:disabled,
+:root[data-color-scheme="dark"] select option:disabled {
+  color: #667085;
+}

@@ -30,22 +30,33 @@
           @csrf
           <div>
             <label style="display: block; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.35rem;">Select Competition *</label>
-            <select name="competition_id" required class="nav-search-field" style="width: 100%;">
-              <option value="">-- Choose Competition --</option>
+            <select name="competition_id" id="entry-competition-select" required class="nav-search-field" style="width: 100%;">
+              <option value="" data-category-id="" data-category-name="">-- Choose Competition --</option>
               @foreach ($competitions as $comp)
-                <option value="{{ $comp->id }}">{{ $comp->title }} ({{ ucfirst($comp->status) }})</option>
+                <option value="{{ $comp->id }}"
+                        data-category-id="{{ $comp->category_id ?? '' }}"
+                        data-category-name="{{ $comp->category?->name ?? '' }}"
+                        @selected(old('competition_id') == $comp->id)>
+                  {{ $comp->title }} ({{ ucfirst($comp->status) }}{{ $comp->category ? ' • ' . $comp->category->name : '' }})
+                </option>
               @endforeach
             </select>
+            <div id="competition-category-hint" style="display: none; margin-top: 0.45rem; font-size: 0.8rem; color: var(--primary-light);"></div>
           </div>
 
           <div>
             <label style="display: block; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.35rem;">Select Your Story *</label>
-            <select name="post_id" required class="nav-search-field" style="width: 100%;">
-              <option value="">-- Choose Your Published Story --</option>
+            <select name="post_id" id="entry-post-select" required class="nav-search-field" style="width: 100%;">
+              <option value="" data-category-id="">-- Choose Your Published Story --</option>
               @foreach ($myPosts as $post)
-                <option value="{{ $post->id }}">{{ $post->title }}</option>
+                <option value="{{ $post->id }}"
+                        data-category-id="{{ $post->category_id ?? '' }}"
+                        @selected(old('post_id') == $post->id)>
+                  {{ $post->title }}{{ $post->category ? ' (' . $post->category->name . ')' : '' }}
+                </option>
               @endforeach
             </select>
+            <div id="entry-story-empty-hint" style="display: none; margin-top: 0.45rem; font-size: 0.8rem; color: #fca5a5;"></div>
           </div>
 
           <div>
@@ -74,6 +85,58 @@
   </div>
 
   <script src="{{ asset('app.js') }}"></script>
-  <script>if (typeof lucide !== 'undefined') lucide.createIcons();</script>
+  <script>
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+
+    (function () {
+      const compSelect = document.getElementById('entry-competition-select');
+      const postSelect = document.getElementById('entry-post-select');
+      const catHint = document.getElementById('competition-category-hint');
+      const emptyHint = document.getElementById('entry-story-empty-hint');
+      if (!compSelect || !postSelect) return;
+
+      function filterStoriesByCompetitionCategory() {
+        const selectedComp = compSelect.options[compSelect.selectedIndex];
+        const reqCatId = selectedComp ? (selectedComp.getAttribute('data-category-id') || '') : '';
+        const reqCatName = selectedComp ? (selectedComp.getAttribute('data-category-name') || '') : '';
+
+        if (catHint) {
+          if (reqCatId && reqCatName) {
+            catHint.textContent = 'Required Story Category: ' + reqCatName;
+            catHint.style.display = 'block';
+          } else {
+            catHint.textContent = '';
+            catHint.style.display = 'none';
+          }
+        }
+
+        let matchCount = 0;
+        Array.from(postSelect.options).forEach((opt, idx) => {
+          if (idx === 0) return;
+          const postCatId = opt.getAttribute('data-category-id') || '';
+          const matches = !reqCatId || postCatId === reqCatId;
+          opt.hidden = !matches;
+          opt.disabled = !matches;
+          if (matches) matchCount++;
+          if (!matches && opt.selected) {
+            postSelect.value = '';
+          }
+        });
+
+        if (emptyHint) {
+          if (reqCatId && matchCount === 0) {
+            emptyHint.textContent = 'No published stories found in the required category (' + (reqCatName || 'selected category') + ').';
+            emptyHint.style.display = 'block';
+          } else {
+            emptyHint.textContent = '';
+            emptyHint.style.display = 'none';
+          }
+        }
+      }
+
+      compSelect.addEventListener('change', filterStoriesByCompetitionCategory);
+      filterStoriesByCompetitionCategory();
+    })();
+  </script>
 </body>
 </html>

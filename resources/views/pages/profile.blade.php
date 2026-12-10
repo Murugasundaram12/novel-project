@@ -40,7 +40,7 @@
                     <h3 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
                         <span>{{ auth()->user()->name ?? 'Administrator' }}</span>
                         <span class="inline-flex items-center rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-700/10 dark:bg-brand-950/50 dark:text-brand-300 dark:ring-brand-500/20">
-                            Super Admin
+                            {{ ucfirst(auth()->user()->role ?? 'user') }}
                         </span>
                     </h3>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5">

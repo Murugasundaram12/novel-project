@@ -40,7 +40,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Parent Category<span class="text-red-500">*</span>
                         </label>
-                        <select name="parent_id" required
+                        <select name="parent_id" id="parent_id" required
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                             @foreach ($parentCategories as $parent)
                                 <option value="{{ $parent->id }}" {{ old('parent_id', $category->parent_id) == $parent->id ? 'selected' : '' }}>
@@ -58,7 +58,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Language<span class="text-red-500">*</span>
                         </label>
-                        <select name="lang_id" required
+                        <select name="lang_id" id="lang_id" required onchange="loadParentCategories(this.value)"
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                             <option value="1" {{ old('lang_id', $category->lang_id) == 1 ? 'selected' : '' }}>Tamil</option>
                             <option value="2" {{ old('lang_id', $category->lang_id) == 2 ? 'selected' : '' }}>English</option>
@@ -121,4 +121,31 @@
         </form>
     </div>
 </div>
+
+<script>
+    function loadParentCategories(langId, selectedParentId = '') {
+        const parentSelect = document.getElementById('parent_id');
+        if (!parentSelect) return;
+
+        parentSelect.innerHTML = '<option value="">Loading...</option>';
+
+        fetch('{{ route("admin.categories.get_parent_categories") }}?lang_id=' + encodeURIComponent(langId), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            let options = '<option value="">Select a parent category</option>';
+            if (Array.isArray(data)) {
+                data.forEach(item => {
+                    const selected = selectedParentId && String(selectedParentId) === String(item.id) ? 'selected' : '';
+                    options += `<option value="${item.id}" ${selected}>${item.name} (${item.color || ''})</option>`;
+                });
+            }
+            parentSelect.innerHTML = options;
+        })
+        .catch(() => {
+            parentSelect.innerHTML = '<option value="">Select a parent category</option>';
+        });
+    }
+</script>
 @endsection
