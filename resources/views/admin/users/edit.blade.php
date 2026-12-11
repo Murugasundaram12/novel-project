@@ -45,6 +45,7 @@
                     <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                         Username <span class="text-red-500">*</span>
                     </label>
+                    <x-field-error field="username" />
                     <input type="text" name="username" value="{{ old('username', $user->username) }}" required
                         placeholder="Username"
                         class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -56,6 +57,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Slug
                         </label>
+                        <x-field-error field="slug" />
                         <input type="text" name="slug" value="{{ old('slug', $user->slug) }}"
                             placeholder="Slug"
                             class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -65,6 +67,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Phone Number
                         </label>
+                        <x-field-error field="phone" />
                         <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30"
                             placeholder="+91 98765 43210"
                             class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -90,6 +93,7 @@
                     <div class="space-y-3">
                         <!-- Facebook URL -->
                         <div>
+                            <x-field-error field="facebook_url" />
                             <input type="text" name="facebook_url" value="{{ old('facebook_url', $user->facebook_url) }}"
                                 placeholder="Facebook URL"
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -97,6 +101,7 @@
 
                         <!-- Twitter URL -->
                         <div>
+                            <x-field-error field="twitter_url" />
                             <input type="text" name="twitter_url" value="{{ old('twitter_url', $user->twitter_url) }}"
                                 placeholder="Twitter URL"
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -104,6 +109,7 @@
 
                         <!-- Instagram URL -->
                         <div>
+                            <x-field-error field="instagram_url" />
                             <input type="text" name="instagram_url" value="{{ old('instagram_url', $user->instagram_url) }}"
                                 placeholder="Instagram URL"
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -118,6 +124,7 @@
 
                         <!-- LinkedIn URL -->
                         <div>
+                            <x-field-error field="linkedin_url" />
                             <input type="text" name="linkedin_url" value="{{ old('linkedin_url', $user->linkedin_url) }}"
                                 placeholder="LinkedIn URL"
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -132,6 +139,7 @@
 
                         <!-- Youtube URL -->
                         <div>
+                            <x-field-error field="youtube_url" />
                             <input type="text" name="youtube_url" value="{{ old('youtube_url', $user->youtube_url) }}"
                                 placeholder="Youtube URL"
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3.5 text-sm text-gray-800 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">

@@ -155,16 +155,61 @@
         </div>
       </section>
 
-      <!-- Story Rankings & Top Ranked Writers (2-Column Row) -->
-      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+      <!-- Section 3: Competition Winners -->
+      <section class="ref-section ref-card-panel">
+        <div class="ref-section-head">
+          <div class="section-title-group">
+            <i data-lucide="crown" style="color: var(--accent-gold);"></i>
+            <h3 class="section-title" style="font-size: 1.25rem;">Competition Winners</h3>
+          </div>
+          <a href="{{ route('competitions.winners') }}" class="ref-view-all">View All Winners →</a>
+        </div>
+
+        @if(($competitionWinners ?? collect())->isNotEmpty())
+          <div class="ref-winners-grid">
+            @foreach($competitionWinners as $wEntry)
+              @php
+                $wPost = $wEntry->post;
+                $wAuthor = $wPost?->user ?? $wEntry->author;
+              @endphp
+              <div class="ref-winner-card">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                  <span style="padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(251,191,36,0.2); color: #fbbf24; font-size: 0.75rem; font-weight: 800;">
+                    Rank #{{ $wEntry->winner_rank ?? 1 }}
+                  </span>
+                  @if($wEntry->competition?->prize_pool)
+                    <span style="font-size: 0.76rem; color: #6ee7b7; font-weight: 700;">{{ $wEntry->competition->prize_pool }}</span>
+                  @endif
+                </div>
+                @if($wPost)
+                  <a href="{{ route('frontend.post.show', $wPost->title_slug) }}" style="font-weight: 700; color: #fff; text-decoration: none; font-size: 0.96rem;">
+                    {{ $wPost->title }}
+                  </a>
+                @endif
+                <div style="font-size: 0.78rem; color: var(--text-muted); display: flex; justify-content: space-between; gap: 0.5rem;">
+                  <span>By {{ $wAuthor?->name ?? $wAuthor?->username ?? 'Author' }}</span>
+                  <span>{{ $wEntry->competition?->title }}</span>
+                </div>
+              </div>
+            @endforeach
+          </div>
+        @else
+          <div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.88rem;">
+            Official competition winners will be announced here once competitions conclude.
+          </div>
+        @endif
+      </section>
+
+      <!-- Sections 4 & 5: Story Rankings & Top Ranked Writers (2-Column Row) -->
+      <section class="ref-two-col">
         <!-- Left: Story Rankings -->
-        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem; box-shadow: var(--glass-shadow); min-width: 0; overflow: hidden;">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div class="ref-card-panel">
+          <div class="ref-section-head">
             <div class="section-title-group">
               <i data-lucide="bar-chart-2" style="color: var(--accent-gold);"></i>
               <h3 class="section-title" style="font-size: 1.25rem;">Story Rankings</h3>
             </div>
-            <a href="{{ route('rankings.stories') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Rankings →</a>
+            <a href="{{ route('rankings.stories') }}" class="ref-view-all">View All Rankings →</a>
           </div>
 
           <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem;" id="home-ranking-tabs">
@@ -179,16 +224,21 @@
           </div>
 
           @foreach(['today', 'week', 'month', 'all'] as $pKey)
-            <div class="home-ranking-panel" data-ranking-period="{{ $pKey }}" style="display: {{ $pKey === 'week' ? 'grid' : 'none' }}; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; min-width: 0;">
-              @forelse(($storyRankings[$pKey] ?? collect()) as $rankedStory)
-                <a href="{{ route('frontend.post.show', $rankedStory->title_slug) }}"
-                   style="display: flex; align-items: center; gap: 0.85rem; padding: 0.65rem 0.85rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); text-decoration: none; color: inherit; min-width: 0; overflow: hidden;">
+            <div class="home-ranking-panel" data-ranking-period="{{ $pKey }}" style="display: {{ $pKey === 'week' ? 'grid' : 'none' }}; grid-template-columns: minmax(0, 1fr); gap: 0.65rem; min-width: 0;">
+              @forelse(($storyRankings[$pKey] ?? collect())->take(5) as $rankedStory)
+                @php
+                  $rankCover = $rankedStory->image_default
+                    ? asset($rankedStory->image_default)
+                    : ($rankedStory->image_url ?: ($rankedStory->image_big ? asset($rankedStory->image_big) : asset('assets/covers/en_mogath_theeye.svg')));
+                @endphp
+                <a href="{{ route('frontend.post.show', $rankedStory->title_slug) }}" class="ref-rank-row">
                   <span style="font-weight: 800; font-size: 0.95rem; color: var(--accent-gold); width: 24px; flex-shrink: 0;">#{{ $rankedStory->rank }}</span>
+                  <img src="{{ $rankCover }}" alt="{{ $rankedStory->title }}" loading="lazy" width="38" height="50" class="ref-rank-thumb">
                   <div style="flex: 1; min-width: 0;">
-                    <div style="font-weight: 600; color: #fff; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $rankedStory->title }}</div>
-                    <div style="font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">By {{ $rankedStory->user?->name ?: ($rankedStory->user?->username ?: 'Admin') }}</div>
+                    <div style="font-weight: 600; color: #fff; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $rankedStory->title }}</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">By {{ $rankedStory->user?->name ?: ($rankedStory->user?->username ?: 'Admin') }}</div>
                   </div>
-                  <span style="font-size: 0.82rem; font-weight: 700; color: var(--primary-light); flex-shrink: 0;">{{ number_format((int) $rankedStory->period_views) }}</span>
+                  <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary-light); flex-shrink: 0;">{{ number_format((int) $rankedStory->period_views) }}</span>
                 </a>
               @empty
                 <div style="padding: 1.25rem; text-align: center; color: var(--text-muted); font-size: 0.88rem;">No views recorded for this period yet.</div>
@@ -198,31 +248,18 @@
         </div>
 
         <!-- Right: Top Ranked Writers -->
-        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem; box-shadow: var(--glass-shadow); min-width: 0; overflow: hidden;">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div class="ref-card-panel">
+          <div class="ref-section-head">
             <div class="section-title-group">
               <i data-lucide="award" style="color: var(--primary-light);"></i>
               <h3 class="section-title" style="font-size: 1.25rem;">Top Ranked Writers</h3>
             </div>
-            <a href="{{ route('rankings.writers') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Writers →</a>
+            <a href="{{ route('rankings.writers') }}" class="ref-view-all">View All Writers →</a>
           </div>
 
-          <div style="display: grid; gap: 0.75rem;">
+          <div style="display: grid; gap: 0.7rem;">
             @forelse($topWriters ?? [] as $wRow)
-              @php
-                $wUser = $wRow->user;
-                $wAvatar = !empty($wUser->avatar) && file_exists(public_path($wUser->avatar)) ? asset($wUser->avatar) : asset('assets/covers/ponniyin_selvan.svg');
-              @endphp
-              <a href="{{ route('frontend.author.profile', $wRow->profile_slug) }}"
-                 style="display: flex; align-items: center; gap: 0.85rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); text-decoration: none; color: inherit;">
-                <span style="font-weight: 800; color: var(--accent-gold); width: 24px;">#{{ $wRow->rank }}</span>
-                <img src="{{ $wAvatar }}" alt="{{ $wUser->name ?: $wUser->username }}" style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover;">
-                <div style="flex: 1; min-width: 0;">
-                  <div style="font-weight: 700; color: #fff; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $wUser->name ?: $wUser->username }}</div>
-                  <div style="font-size: 0.75rem; color: var(--text-muted);">{{ $wRow->stories_count }} Stories • {{ number_format($wRow->total_views) }} Views</div>
-                </div>
-                <span style="font-size: 0.78rem; font-weight: 700; color: #fbbf24;">{{ number_format($wRow->xp) }} XP</span>
-              </a>
+              <x-frontend.writer-card :writerRow="$wRow" />
             @empty
               <div style="padding: 1.25rem; text-align: center; color: var(--text-muted); font-size: 0.88rem;">No ranked writers yet.</div>
             @endforelse
@@ -230,32 +267,171 @@
         </div>
       </section>
 
-      <!-- 3D Novels Showcase Grid -->
-      <section class="novels-showcase-section">
-        <div class="section-header">
-          <div class="section-title-group">
-            <i data-lucide="trending-up"></i>
-            <h3 class="section-title">Trending Stories</h3>
+      <!-- Sections 6, 7 & 8: Tamil Novels Hub Stats | Highlights | Meet Our Writers -->
+      <section class="ref-three-col">
+        <!-- Section 6: Tamil Novels Hub Stats -->
+        <div class="ref-card-panel">
+          <div class="ref-section-head">
+            <div class="section-title-group">
+              <i data-lucide="activity" style="color: var(--primary-light);"></i>
+              <h3 class="section-title" style="font-size: 1.15rem;">Tamil Novels Hub Stats</h3>
+            </div>
           </div>
-          <a href="{{ route('rankings.stories') }}" class="action-btn" style="text-decoration: none;">
-            <span>Story Rankings</span> <i data-lucide="arrow-right"></i>
-          </a>
+          <div class="ref-stats-grid">
+            <div class="ref-stat-box">
+              <div class="ref-stat-value">{{ number_format((int) ($platformStats['total_stories'] ?? 0)) }}</div>
+              <div class="ref-stat-label">Published Stories</div>
+            </div>
+            <div class="ref-stat-box">
+              <div class="ref-stat-value">{{ number_format((int) ($platformStats['active_writers'] ?? 0)) }}</div>
+              <div class="ref-stat-label">Active Writers</div>
+            </div>
+            <div class="ref-stat-box">
+              <div class="ref-stat-value">{{ number_format((int) ($platformStats['total_competitions'] ?? 0)) }}</div>
+              <div class="ref-stat-label">Competitions</div>
+            </div>
+            <div class="ref-stat-box">
+              <div class="ref-stat-value">{{ number_format((int) ($platformStats['prizes_won'] ?? 0)) }}</div>
+              <div class="ref-stat-label">Prizes Won</div>
+            </div>
+            <div class="ref-stat-box ref-stat-box--wide">
+              <div class="ref-stat-value" style="color: var(--accent-gold);">{{ $platformStats['active_prize_pool'] ?? 'Open' }}</div>
+              <div class="ref-stat-label">Active Prize Pool</div>
+            </div>
+          </div>
         </div>
 
-        <div class="novels-grid" id="novels-grid-container">
-          <!-- Published posts are rendered from the database by app.js. -->
+        <!-- Section 7: Highlights -->
+        <div class="ref-card-panel">
+          <div class="ref-section-head">
+            <div class="section-title-group">
+              <i data-lucide="zap" style="color: var(--accent-gold);"></i>
+              <h3 class="section-title" style="font-size: 1.15rem;">Highlights</h3>
+            </div>
+          </div>
+          <div style="display: grid; gap: 0.85rem;">
+            @if(!empty($highlights['streak_king']))
+              @php $sk = $highlights['streak_king']; @endphp
+              <a href="{{ route('frontend.author.profile', $sk->profile_slug) }}" class="ref-highlight-card">
+                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(251,191,36,0.16); color: #fbbf24; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <i data-lucide="flame"></i>
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-size: 0.72rem; text-transform: uppercase; color: #fbbf24; font-weight: 700;">Writing Streak King</div>
+                  <div style="font-weight: 700; color: #fff; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $sk->user->name ?? $sk->user->username }}</div>
+                  <div style="font-size: 0.78rem; color: var(--text-muted);">{{ $sk->streak_days }} {{ $sk->streak_days === 1 ? 'Day' : 'Days' }}</div>
+                </div>
+              </a>
+            @endif
+
+            @if(!empty($highlights['fastest_story']))
+              @php $fs = $highlights['fastest_story']; @endphp
+              <a href="{{ route('frontend.post.show', $fs->post->title_slug) }}" class="ref-highlight-card">
+                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(16,185,129,0.16); color: #6ee7b7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <i data-lucide="trending-up"></i>
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-size: 0.72rem; text-transform: uppercase; color: #6ee7b7; font-weight: 700;">Fastest Growing Story</div>
+                  <div style="font-weight: 700; color: #fff; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $fs->post->title }}</div>
+                  <div style="font-size: 0.78rem; color: var(--text-muted);">{{ number_format((int) $fs->recent_reads) }} Reads</div>
+                </div>
+              </a>
+            @endif
+          </div>
+        </div>
+
+        <!-- Section 8: Meet Our Writers -->
+        <div class="ref-card-panel">
+          <div class="ref-section-head">
+            <div class="section-title-group">
+              <i data-lucide="users" style="color: var(--primary-light);"></i>
+              <h3 class="section-title" style="font-size: 1.15rem;">Meet Our Writers</h3>
+            </div>
+            <div class="ref-carousel-controls">
+              <button type="button" class="ref-carousel-btn" onclick="pageMeetWriters(-1)" aria-label="Previous writers">‹</button>
+              <span id="meet-writers-page-label" style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">1 / 1</span>
+              <button type="button" class="ref-carousel-btn" onclick="pageMeetWriters(1)" aria-label="Next writers">›</button>
+            </div>
+          </div>
+
+          @php $writerPages = ($meetWriters ?? collect())->chunk(4); @endphp
+          <div id="meet-writers-pages">
+            @forelse($writerPages as $pIdx => $writerChunk)
+              <div class="meet-writers-page" data-writer-page="{{ $pIdx }}" style="display: {{ $pIdx === 0 ? 'grid' : 'none' }}; gap: 0.65rem;">
+                @foreach($writerChunk as $mWriter)
+                  <x-frontend.writer-card :writerRow="$mWriter" :showRank="false" />
+                @endforeach
+              </div>
+            @empty
+              <div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.88rem;">No writers available yet.</div>
+            @endforelse
+          </div>
+          <div style="margin-top: 0.75rem; text-align: right;">
+            <a href="{{ route('writers.index') }}" class="ref-view-all">View All Writers →</a>
+          </div>
         </div>
       </section>
 
-      <!-- Competition Reviews & Discussions (2-Column Row) -->
-      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+      <!-- Section 9: Trending Stories (4 Tabs + Horizontal Carousel) -->
+      <section class="ref-section ref-card-panel">
+        <div class="ref-section-head">
+          <div class="section-title-group">
+            <i data-lucide="trending-up" style="color: var(--accent-gold);"></i>
+            <h3 class="section-title" style="font-size: 1.25rem;">Trending Stories</h3>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div class="ref-carousel-controls">
+              <button type="button" class="ref-carousel-btn" onclick="scrollRefCarousel('trending-active', -1)" aria-label="Scroll left">‹</button>
+              <button type="button" class="ref-carousel-btn" onclick="scrollRefCarousel('trending-active', 1)" aria-label="Scroll right">›</button>
+            </div>
+            <a href="{{ route('rankings.stories') }}" class="ref-view-all">Story Rankings →</a>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;" id="trending-story-tabs">
+          @foreach([
+            'today' => 'Trending Today',
+            'week' => 'Hot This Week',
+            'all' => 'Most Visited',
+            'new' => 'New Releases',
+          ] as $tKey => $tLabel)
+            <button type="button"
+                    class="pill-btn {{ $tKey === 'today' ? 'active' : '' }}"
+                    style="padding: 0.4rem 0.9rem; font-size: 0.82rem;"
+                    onclick="switchTrendingTab('{{ $tKey }}', this)">
+              {{ $tLabel }}
+            </button>
+          @endforeach
+        </div>
+
+        @foreach(['today', 'week', 'all'] as $tKey)
+          <div class="ref-carousel-track trending-tab-panel" data-trending-tab="{{ $tKey }}" style="display: {{ $tKey === 'today' ? 'grid' : 'none' }};">
+            @forelse(($storyRankings[$tKey] ?? collect()) as $tStory)
+              <x-frontend.story-card :post="$tStory" :viewsOverride="$tStory->period_views" />
+            @empty
+              <div style="padding: 1.25rem; color: var(--text-muted); font-size: 0.88rem;">No trending stories recorded for this period yet.</div>
+            @endforelse
+          </div>
+        @endforeach
+
+        <div class="ref-carousel-track trending-tab-panel" data-trending-tab="new" style="display: none;">
+          @forelse(($newReleases ?? collect()) as $nStory)
+            <x-frontend.story-card :post="$nStory" badge="New" />
+          @empty
+            <div style="padding: 1.25rem; color: var(--text-muted); font-size: 0.88rem;">No new releases yet.</div>
+          @endforelse
+        </div>
+      </section>
+
+      <!-- Sections 10 & 11: Competition Reviews & Discussions (2-Column Row) -->
+      <section class="ref-two-col">
+        <div class="ref-card-panel">
+          <div class="ref-section-head">
             <div class="section-title-group">
               <i data-lucide="star" style="color: var(--accent-gold);"></i>
               <h3 class="section-title" style="font-size: 1.25rem;">Competition Reviews</h3>
             </div>
-            <a href="{{ route('competitions.reviews') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Reviews →</a>
+            <a href="{{ route('competitions.reviews') }}" class="ref-view-all">View All Reviews →</a>
           </div>
           <div style="display: grid; gap: 0.75rem;">
             @forelse($recentReviews ?? [] as $rev)
@@ -272,19 +448,24 @@
           </div>
         </div>
 
-        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <div class="ref-card-panel">
+          <div class="ref-section-head">
             <div class="section-title-group">
               <i data-lucide="message-square" style="color: var(--primary-light);"></i>
               <h3 class="section-title" style="font-size: 1.25rem;">Discussions</h3>
             </div>
-            <a href="{{ route('discussions.index') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All Discussions →</a>
+            <a href="{{ route('discussions.index') }}" class="ref-view-all">View All Discussions →</a>
           </div>
           <div style="display: grid; gap: 0.75rem;">
             @forelse($recentDiscussions ?? [] as $topic)
               <a href="{{ route('discussions.show', $topic->slug) }}"
                  style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.85rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); text-decoration: none; color: inherit;">
-                <span style="font-weight: 600; color: #fff; font-size: 0.9rem;">{{ $topic->title }}</span>
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-weight: 600; color: #fff; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $topic->title }}</div>
+                  <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.15rem;">
+                    By {{ $topic->user?->name ?: ($topic->user?->username ?: 'Reader') }} • {{ $topic->created_at?->diffForHumans() }}
+                  </div>
+                </div>
                 <span style="font-size: 0.78rem; color: var(--primary-light); flex-shrink: 0;">{{ $topic->replies_count }} Replies</span>
               </a>
             @empty
@@ -294,42 +475,74 @@
         </div>
       </section>
 
-      <!-- Regular Stories & Competition Stories -->
-      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-            <h3 class="section-title" style="font-size: 1.2rem; margin: 0;">Regular Stories</h3>
-            <a href="{{ route('stories.regular') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All →</a>
+      <!-- Section 12: Regular Stories -->
+      <section class="ref-section ref-card-panel">
+        <div class="ref-section-head">
+          <div class="section-title-group">
+            <i data-lucide="book-open" style="color: var(--primary-light);"></i>
+            <h3 class="section-title" style="font-size: 1.25rem;">Regular Stories</h3>
           </div>
-          <div style="display: grid; gap: 0.65rem;">
-            @forelse(($regularStories ?? collect())->take(5) as $rStory)
-              <a href="{{ route('frontend.post.show', $rStory->title_slug) }}" style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.03); text-decoration: none; color: #fff; font-size: 0.9rem;">
-                <span style="font-weight: 600;">{{ $rStory->title }}</span>
-                <span style="font-size: 0.76rem; color: var(--text-muted);">{{ number_format((int) $rStory->pageviews) }} Views</span>
-              </a>
-            @empty
-              <div style="color: var(--text-muted); font-size: 0.88rem;">No regular stories yet.</div>
-            @endforelse
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div class="ref-carousel-controls">
+              <button type="button" class="ref-carousel-btn" onclick="scrollRefCarousel('regular-stories-track', -1)" aria-label="Scroll left">‹</button>
+              <button type="button" class="ref-carousel-btn" onclick="scrollRefCarousel('regular-stories-track', 1)" aria-label="Scroll right">›</button>
+            </div>
+            <a href="{{ route('stories.regular') }}" class="ref-view-all">View All →</a>
           </div>
         </div>
+        <div class="ref-carousel-track" id="regular-stories-track">
+          @forelse(($regularStories ?? collect()) as $rStory)
+            <x-frontend.story-card :post="$rStory" />
+          @empty
+            <div style="color: var(--text-muted); font-size: 0.88rem;">No regular stories yet.</div>
+          @endforelse
+        </div>
+      </section>
 
-        <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 1.5rem;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-            <h3 class="section-title" style="font-size: 1.2rem; margin: 0;">Competition Stories</h3>
-            <a href="{{ route('competitions.stories') }}" style="font-size: 0.85rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">View All →</a>
+      <!-- Section 13: Competition Stories -->
+      <section class="ref-section ref-card-panel">
+        <div class="ref-section-head">
+          <div class="section-title-group">
+            <i data-lucide="trophy" style="color: var(--accent-rose);"></i>
+            <h3 class="section-title" style="font-size: 1.25rem;">Competition Stories</h3>
           </div>
-          <div style="display: grid; gap: 0.65rem;">
-            @forelse(($competitionStories ?? collect())->take(5) as $cEntry)
-              @if($cEntry->post)
-                <a href="{{ route('frontend.post.show', $cEntry->post->title_slug) }}" style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.03); text-decoration: none; color: #fff; font-size: 0.9rem;">
-                  <span style="font-weight: 600;">{{ $cEntry->post->title }}</span>
-                  <span style="font-size: 0.74rem; color: #f43f5e;">{{ $cEntry->competition?->title }}</span>
-                </a>
-              @endif
-            @empty
-              <div style="color: var(--text-muted); font-size: 0.88rem;">No competition stories approved yet.</div>
-            @endforelse
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div class="ref-carousel-controls">
+              <button type="button" class="ref-carousel-btn" onclick="scrollRefCarousel('competition-stories-track', -1)" aria-label="Scroll left">‹</button>
+              <button type="button" class="ref-carousel-btn" onclick="scrollRefCarousel('competition-stories-track', 1)" aria-label="Scroll right">›</button>
+            </div>
+            <a href="{{ route('competitions.stories') }}" class="ref-view-all">View All →</a>
           </div>
+        </div>
+        <div class="ref-carousel-track" id="competition-stories-track">
+          @forelse(($competitionStories ?? collect()) as $cEntry)
+            @if($cEntry->post)
+              <x-frontend.story-card :post="$cEntry->post" :badge="$cEntry->competition?->title" />
+            @endif
+          @empty
+            <div style="color: var(--text-muted); font-size: 0.88rem;">No competition stories approved yet.</div>
+          @endforelse
+        </div>
+      </section>
+
+      <!-- Section 14: Genres -->
+      <section class="ref-section ref-card-panel">
+        <div class="ref-section-head">
+          <div class="section-title-group">
+            <i data-lucide="layers" style="color: var(--primary-light);"></i>
+            <h3 class="section-title" style="font-size: 1.25rem;">Genres</h3>
+          </div>
+        </div>
+        <div class="ref-genre-grid">
+          @forelse(($genreCategories ?? collect()) as $gCat)
+            <a href="{{ route('frontend.category', $gCat->name_slug) }}" class="ref-genre-pill">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ $gCat->color ?? '#a855f7' }};"></span>
+              <span>{{ $gCat->name }}</span>
+              <span class="ref-genre-count">{{ (int) ($gCat->posts_count ?? 0) }}</span>
+            </a>
+          @empty
+            <span style="color: var(--text-muted); font-size: 0.88rem;">No genres available yet.</span>
+          @endforelse
         </div>
       </section>
 
@@ -343,6 +556,51 @@
             panel.style.display = panel.getAttribute('data-ranking-period') === period ? 'grid' : 'none';
           });
         }
+
+        function switchTrendingTab(tab, btn) {
+          document.querySelectorAll('#trending-story-tabs .pill-btn').forEach(function (el) {
+            el.classList.remove('active');
+          });
+          if (btn) btn.classList.add('active');
+          document.querySelectorAll('.trending-tab-panel').forEach(function (panel) {
+            panel.style.display = panel.getAttribute('data-trending-tab') === tab ? 'grid' : 'none';
+          });
+        }
+
+        function scrollRefCarousel(targetId, direction) {
+          let track = null;
+          if (targetId === 'trending-active') {
+            track = Array.from(document.querySelectorAll('.trending-tab-panel')).find(function (el) {
+              return el.style.display !== 'none';
+            });
+          } else {
+            track = document.getElementById(targetId);
+          }
+          if (track) {
+            track.scrollBy({ left: direction * 440, behavior: 'smooth' });
+          }
+        }
+
+        let currentWritersPage = 0;
+        function pageMeetWriters(delta) {
+          const pages = document.querySelectorAll('.meet-writers-page');
+          if (!pages.length) return;
+          currentWritersPage = (currentWritersPage + delta + pages.length) % pages.length;
+          pages.forEach(function (page, idx) {
+            page.style.display = idx === currentWritersPage ? 'grid' : 'none';
+          });
+          const label = document.getElementById('meet-writers-page-label');
+          if (label) {
+            label.textContent = (currentWritersPage + 1) + ' / ' + pages.length;
+          }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+          const pages = document.querySelectorAll('.meet-writers-page');
+          const label = document.getElementById('meet-writers-page-label');
+          if (label && pages.length) {
+            label.textContent = '1 / ' + pages.length;
+          }
+        });
       </script>
 
     </main>
@@ -364,7 +622,7 @@
               </div>
             </a>
             <p class="footer-desc">
-               ,     3D         .
+              Read Tamil and English novels, serials, competition stories, and author highlights on Tamil Novels Hub.
             </p>
             <div class="social-links">
               <a href="#" class="social-btn" title="Twitter / X">
@@ -387,7 +645,7 @@
 
           <!-- Column 2: Popular Categories -->
           <div class="footer-col">
-            <h4 class="footer-col-title"> </h4>
+            <h4 class="footer-col-title">Popular Genres</h4>
             <ul class="footer-links">
               @if(isset($menuCategories) && count($menuCategories) > 0)
                 @foreach($menuCategories->take(5) as $fCat)
@@ -417,9 +675,11 @@
               <li><a href="{{ route('rankings.writers') }}">Writer Rankings</a></li>
               <li><a href="{{ route('writers.index') }}">Our Writers</a></li>
               <li><a href="{{ route('discussions.index') }}">Discussions</a></li>
+              <li><a href="{{ route('contact.show') }}">Contact Us</a></li>
+              <li><a href="{{ route('frontend.page.show', $aboutPageSlug ?? 'about-us') }}">About</a></li>
               @php
-                $hardcodedFooterSlugs = ['competitions', 'competition-winners', 'story-rankings', 'writer-rankings', 'writers', 'discussions'];
-                $hardcodedFooterTitles = ['competitions', 'winners', 'story rankings', 'writer rankings', 'our writers', 'discussions'];
+                $hardcodedFooterSlugs = ['competitions', 'competition-winners', 'story-rankings', 'writer-rankings', 'writers', 'discussions', 'contact-us', 'about-us', 'about-us-en'];
+                $hardcodedFooterTitles = ['competitions', 'winners', 'story rankings', 'writer rankings', 'our writers', 'discussions', 'contact us', 'about'];
                 $seenFooterSlugs = [];
               @endphp
               @foreach($footerPages ?? [] as $fPage)
@@ -440,15 +700,25 @@
 
           <!-- Column 4: Newsletter -->
           <div class="footer-col">
-            <h4 class="footer-col-title"> </h4>
+            <h4 class="footer-col-title">Newsletter</h4>
             <div class="newsletter-box">
-              <p>   3D     .</p>
-              <form class="newsletter-form" onsubmit="alert('  !     .'); return false;">
-                <input type="email" class="newsletter-input" placeholder=" ..." required>
-                <button type="submit" class="action-btn btn-primary" style="padding: 0.65rem 1rem;">
+              <p>Subscribe for latest Tamil novels, competitions, and author updates.</p>
+              <form id="footer-newsletter-form" class="newsletter-form" action="{{ route('newsletter.subscribe') }}" method="POST">
+                @csrf
+                <input type="email" name="email" value="{{ old('email') }}" class="newsletter-input" placeholder="Enter your email..." required maxlength="255">
+                <button type="submit" class="action-btn btn-primary" style="padding: 0.65rem 1rem;" aria-label="Subscribe">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                 </button>
               </form>
+              <div id="footer-newsletter-feedback" style="margin-top: 0.55rem; font-size: 0.8rem;">
+                @if (session('newsletter_success'))
+                  <span style="color: #6ee7b7;">{{ session('newsletter_success') }}</span>
+                @elseif (session('newsletter_info'))
+                  <span style="color: #93c5fd;">{{ session('newsletter_info') }}</span>
+                @elseif ($errors->has('email'))
+                  <span style="color: #fca5a5;">{{ $errors->first('email') }}</span>
+                @endif
+              </div>
             </div>
           </div>
 
@@ -456,7 +726,7 @@
 
         <!-- Footer Bottom Copyright & Back to Top -->
         <div class="footer-bottom">
-          <p>© 2026 PAPR NOVELSPACE 3D.   .</p>
+          <p>© 2026 Tamil Novels Hub. All rights reserved.</p>
           <button class="back-to-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Back to Top">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
           </button>

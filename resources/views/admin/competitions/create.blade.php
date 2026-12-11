@@ -22,6 +22,7 @@
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Title *</label>
+                <x-field-error field="title" />
                 <input type="text" name="title" value="{{ old('title') }}" required class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
             </div>
             <div>
@@ -30,6 +31,7 @@
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Category <span class="text-red-500">*</span></label>
+                <x-field-error field="category_id" />
                 <select name="category_id" required class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                     <option value="">-- Select Category --</option>
                     @foreach ($categories as $cat)
@@ -43,10 +45,12 @@
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Start Date</label>
+                <x-field-error field="start_date" />
                 <input type="date" name="start_date" value="{{ old('start_date') }}" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">End Date</label>
+                <x-field-error field="end_date" />
                 <input type="date" name="end_date" value="{{ old('end_date') }}" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
             </div>
             <div>
@@ -59,6 +63,7 @@
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Cover Image</label>
+                <x-field-error field="cover_image" />
                 <input type="file" name="cover_image" accept="image/*" class="w-full text-sm text-gray-600 dark:text-gray-300">
             </div>
         </div>

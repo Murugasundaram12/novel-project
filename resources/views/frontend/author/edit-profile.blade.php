@@ -49,6 +49,7 @@
                style="width: 76px; height: 76px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border-glow);">
           <div style="flex: 1; min-width: 220px;">
             <label for="avatar" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Profile Photo</label>
+            <x-field-error field="avatar" />
             <input id="avatar" type="file" name="avatar" accept="image/*" style="color: var(--text-muted); font-size: 0.85rem;">
           </div>
         </div>
@@ -56,45 +57,59 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
           <div>
             <label for="name" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Display Name *</label>
+            <x-field-error field="name" />
             <input id="name" type="text" name="name" value="{{ old('name', $user->name) }}" required class="nav-search-field" style="width: 100%;">
           </div>
           <div>
             <label for="phone" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Phone Number</label>
+            <x-field-error field="phone" />
             <input id="phone" type="text" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30" placeholder="+91 98765 43210" class="nav-search-field" style="width: 100%;">
           </div>
         </div>
 
         <div>
           <label for="about_me" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Bio / About Me</label>
+          <x-field-error field="about_me" />
           <textarea id="about_me" name="about_me" rows="3" maxlength="1000" class="nav-search-field" style="width: 100%; resize: vertical;">{{ old('about_me', $user->about_me) }}</textarea>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
           <div>
             <label for="facebook_url" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem;">Facebook URL</label>
+            <x-field-error field="facebook_url" />
             <input id="facebook_url" type="url" name="facebook_url" value="{{ old('facebook_url', $user->facebook_url) }}" class="nav-search-field" style="width: 100%;">
           </div>
           <div>
             <label for="twitter_url" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem;">Twitter URL</label>
+            <x-field-error field="twitter_url" />
             <input id="twitter_url" type="url" name="twitter_url" value="{{ old('twitter_url', $user->twitter_url) }}" class="nav-search-field" style="width: 100%;">
           </div>
           <div>
             <label for="instagram_url" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem;">Instagram URL</label>
+            <x-field-error field="instagram_url" />
             <input id="instagram_url" type="url" name="instagram_url" value="{{ old('instagram_url', $user->instagram_url) }}" class="nav-search-field" style="width: 100%;">
           </div>
           <div>
             <label for="youtube_url" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem;">YouTube URL</label>
+            <x-field-error field="youtube_url" />
             <input id="youtube_url" type="url" name="youtube_url" value="{{ old('youtube_url', $user->youtube_url) }}" class="nav-search-field" style="width: 100%;">
+          </div>
+          <div>
+            <label for="linkedin_url" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem;">LinkedIn URL</label>
+            <x-field-error field="linkedin_url" />
+            <input id="linkedin_url" type="url" name="linkedin_url" value="{{ old('linkedin_url', $user->linkedin_url) }}" class="nav-search-field" style="width: 100%;" placeholder="https://linkedin.com/in/username">
           </div>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-glass);">
           <div>
             <label for="password" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem;">New Password (Optional)</label>
+            <x-field-error field="password" />
             <input id="password" type="password" name="password" minlength="6" class="nav-search-field" style="width: 100%;">
           </div>
           <div>
             <label for="password_confirmation" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem;">Confirm Password</label>
+            <x-field-error field="password_confirmation" />
             <input id="password_confirmation" type="password" name="password_confirmation" minlength="6" class="nav-search-field" style="width: 100%;">
           </div>
         </div>

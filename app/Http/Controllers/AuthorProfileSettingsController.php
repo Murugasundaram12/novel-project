@@ -36,11 +36,11 @@ class AuthorProfileSettingsController extends Controller
             'phone' => 'nullable|string|max:30',
             'about_me' => 'nullable|string|max:1000',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'facebook_url' => 'nullable|url|max:500',
-            'twitter_url' => 'nullable|url|max:500',
-            'instagram_url' => 'nullable|url|max:500',
-            'youtube_url' => 'nullable|url|max:500',
-            'linkedin_url' => 'nullable|url|max:500',
+            'facebook_url' => 'nullable|url:http,https|max:500',
+            'twitter_url' => 'nullable|url:http,https|max:500',
+            'instagram_url' => 'nullable|url:http,https|max:500',
+            'youtube_url' => 'nullable|url:http,https|max:500',
+            'linkedin_url' => 'nullable|url:http,https|max:500',
             'password' => 'nullable|string|min:6|confirmed',
         ]);
 

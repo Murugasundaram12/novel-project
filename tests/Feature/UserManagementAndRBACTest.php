@@ -519,10 +519,22 @@ class UserManagementAndRBACTest extends TestCase
             'slug' => null,
         ]);
 
-        // Update colliding user with username "Sujachandran" and colliding slug (like in screenshot)
+        // Explicit colliding slug must be rejected cleanly via validation without 500 error
+        $collidingResponse = $this->actingAs($this->admin)->put(route('admin.users.update', $collidingUser->id), [
+            'username' => 'Sujachandran',
+            'slug' => 'sujachandran',
+            'email' => 'suja_new@example.com',
+            'role' => User::ROLE_AUTHOR,
+            'status' => 1,
+            'youtube_url' => 'https://www.youtube.com/',
+            'balance' => 0,
+        ]);
+        $collidingResponse->assertSessionHasErrors(['slug']);
+
+        // When slug is omitted, colliding username auto-generates unique slug without crashing
         $response = $this->actingAs($this->admin)->put(route('admin.users.update', $collidingUser->id), [
             'username' => 'Sujachandran',
-            'slug' => 'sujachandran', // Colliding slug auto-generates unique slug without crashing
+            'slug' => '',
             'email' => 'suja_new@example.com',
             'role' => User::ROLE_AUTHOR,
             'status' => 1,

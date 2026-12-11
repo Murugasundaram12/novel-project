@@ -76,6 +76,7 @@
                         <label for="email" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Email <span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="email" />
                         <div class="relative">
                             
                             <input type="email" id="email" name="email"
@@ -106,6 +107,7 @@
                             <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                 New Password
                             </label>
+                            <x-field-error field="password" />
                             <div class="relative">
 
                                 <input type="password" id="password" name="password" autocomplete="new-password"

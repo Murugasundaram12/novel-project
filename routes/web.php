@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\NovelRatingController;
+use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PostPageController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\AuthorProfileController;
@@ -355,6 +356,9 @@ Route::get('/contact', [ContactController::class, 'show'])->name('contact.show')
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('contact.store');
+Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])
+    ->middleware('throttle:10,1')
+    ->name('newsletter.subscribe');
 Route::get('/search', [SearchController::class, 'index'])->name('frontend.search');
 Route::get('/page/{slug}', [PageController::class, 'show'])->name('frontend.page.show');
 

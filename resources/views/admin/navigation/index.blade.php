@@ -2,6 +2,15 @@
 
 @section('content')
 <div class="mx-auto max-w-7xl p-4 md:p-6 2xl:p-10">
+    @if ($errors->any())
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+            <ul class="list-disc list-inside space-y-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <!-- Header -->
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -219,6 +228,7 @@
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
                             Maximum Visible Menu Items
                         </label>
+                        <p id="menu-limit-error" class="hidden nv-field-error"></p>
                         <input type="number" name="menu_limit" id="setting_menu_limit"
                             value="{{ $settings->menu_limit ?? 8 }}" min="1" max="50" required
                             class="w-full h-9 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white shadow-2xs">
@@ -494,6 +504,11 @@
         e.preventDefault();
         const limitVal = document.getElementById('setting_menu_limit').value;
         const btn = document.getElementById('btn-save-limit');
+        const errEl = document.getElementById('menu-limit-error');
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+        }
         btn.disabled = true;
         btn.innerText = 'Saving...';
 
@@ -513,12 +528,23 @@
             if (ok && data.success) {
                 showNavToast(`Menu limit updated to ${data.menu_limit} items.`);
             } else {
-                showNavToast(data.message || 'Failed to update menu limit.', true);
+                const msg = (data.errors && data.errors.menu_limit && data.errors.menu_limit[0])
+                    || data.message
+                    || 'Failed to update menu limit.';
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                }
+                showNavToast(msg, true);
             }
         })
         .catch(() => {
             btn.disabled = false;
             btn.innerText = 'Save Menu Limit';
+            if (errEl) {
+                errEl.textContent = 'Failed to update menu limit.';
+                errEl.classList.remove('hidden');
+            }
             showNavToast('Failed to update menu limit.', true);
         });
     }
@@ -539,10 +565,10 @@
             },
             body: formData
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(res => res.json().then(data => ({ ok: res.ok, status: res.status, data })))
+        .then(({ ok, status, data }) => {
             btn.disabled = false;
-            if (data.success) {
+            if (ok && data.success) {
                 Swal.fire({
                     icon: 'success',
                     title: 'Link Added!',
@@ -553,7 +579,11 @@
                     window.location.reload();
                 });
             } else {
-                Swal.fire('Validation Error', data.message || 'Please check input fields.', 'warning');
+                if (status === 422 && data.errors && window.NvFormValidation) {
+                    window.NvFormValidation.applyServerErrors(form, data.errors);
+                } else {
+                    Swal.fire('Validation Error', data.message || 'Please check input fields.', 'warning');
+                }
             }
         })
         .catch(err => {

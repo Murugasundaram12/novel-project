@@ -86,7 +86,9 @@ class AdminController extends Controller
         }
 
         $validated = $request->validate([
+            'name' => 'nullable|string|max:120',
             'username' => 'required|string|alpha_dash|max:100|unique:users,username',
+            'slug' => 'nullable|string|max:150|unique:users,slug',
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'nullable|string|max:30',
             'password' => 'required|string|min:6|confirmed',
@@ -114,9 +116,9 @@ class AdminController extends Controller
         }
 
         User::create([
-            'name' => $request->filled('name') ? trim($request->input('name')) : $validated['username'],
+            'name' => !empty($validated['name']) ? trim($validated['name']) : $validated['username'],
             'username' => $validated['username'],
-            'slug' => User::generateUniqueSlug($validated['username']),
+            'slug' => !empty($validated['slug']) ? User::generateUniqueSlug($validated['slug']) : User::generateUniqueSlug($validated['username']),
             'email' => strtolower($validated['email']),
             'phone' => isset($validated['phone']) ? trim($validated['phone']) : null,
             'avatar' => $avatarPath,
@@ -165,16 +167,17 @@ class AdminController extends Controller
         }
 
         $validated = $request->validate([
+            'name' => 'nullable|string|max:120',
             'username' => 'required|string|max:100|unique:users,username,' . $user->id,
-            'slug' => 'nullable|string|max:150',
+            'slug' => 'nullable|string|max:150|unique:users,slug,' . $user->id,
             'about_me' => 'nullable|string',
-            'facebook_url' => 'nullable|url|max:500',
-            'twitter_url' => 'nullable|url|max:500',
-            'instagram_url' => 'nullable|url|max:500',
-            'pinterest_url' => 'nullable|url|max:500',
-            'linkedin_url' => 'nullable|url|max:500',
-            'vk_url' => 'nullable|url|max:500',
-            'youtube_url' => 'nullable|url|max:500',
+            'facebook_url' => 'nullable|url:http,https|max:500',
+            'twitter_url' => 'nullable|url:http,https|max:500',
+            'instagram_url' => 'nullable|url:http,https|max:500',
+            'pinterest_url' => 'nullable|url:http,https|max:500',
+            'linkedin_url' => 'nullable|url:http,https|max:500',
+            'vk_url' => 'nullable|url:http,https|max:500',
+            'youtube_url' => 'nullable|url:http,https|max:500',
             'balance' => 'nullable|numeric',
             'total_pageviews' => 'nullable|integer',
             'email' => 'nullable|email|max:255|unique:users,email,' . $user->id,

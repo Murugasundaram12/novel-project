@@ -52,21 +52,25 @@
 
           <div>
             <label for="name" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Name <span style="color: #fca5a5;">*</span></label>
+            <x-field-error field="name" />
             <input type="text" id="name" name="name" value="{{ old('name') }}" required maxlength="100" placeholder="Your name" class="nav-search-field" style="width: 100%;">
           </div>
 
           <div>
             <label for="email" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Email <span style="color: #fca5a5;">*</span></label>
+            <x-field-error field="email" />
             <input type="email" id="email" name="email" value="{{ old('email') }}" required maxlength="255" placeholder="you@example.com" class="nav-search-field" style="width: 100%;">
           </div>
 
           <div>
             <label for="subject" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Subject (Optional)</label>
+            <x-field-error field="subject" />
             <input type="text" id="subject" name="subject" value="{{ old('subject') }}" maxlength="150" placeholder="What is this regarding?" class="nav-search-field" style="width: 100%;">
           </div>
 
           <div>
             <label for="message" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.4rem;">Message <span style="color: #fca5a5;">*</span></label>
+            <x-field-error field="message" />
             <textarea id="message" name="message" rows="5" required minlength="10" maxlength="5000" placeholder="Write your message..." class="nav-search-field" style="width: 100%;">{{ old('message') }}</textarea>
           </div>
 

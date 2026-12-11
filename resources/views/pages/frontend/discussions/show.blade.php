@@ -41,8 +41,14 @@
           <form id="edit-discussion-form" action="{{ route('discussions.update', $discussion->slug) }}" method="POST" style="display: none; gap: 0.85rem; margin-top: 1rem;">
             @csrf
             @method('PUT')
-            <input type="text" name="title" value="{{ old('title', $discussion->title) }}" required class="nav-search-field" style="width: 100%;">
-            <textarea name="body" rows="4" required class="nav-search-field" style="width: 100%;">{{ old('body', $discussion->body) }}</textarea>
+            <div>
+              <x-field-error field="title" />
+              <input type="text" name="title" value="{{ old('title', $discussion->title) }}" required class="nav-search-field" style="width: 100%;">
+            </div>
+            <div>
+              <x-field-error field="body" />
+              <textarea name="body" rows="4" required class="nav-search-field" style="width: 100%;">{{ old('body', $discussion->body) }}</textarea>
+            </div>
             <div>
               <button type="submit" class="action-btn btn-primary">Save Changes</button>
             </div>
@@ -99,7 +105,10 @@
             <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.75rem;">Post a Reply</h3>
             <form action="{{ route('discussions.reply', $discussion->slug) }}" method="POST" style="display: grid; gap: 0.85rem;">
               @csrf
-              <textarea name="body" rows="3" required placeholder="Write your reply..." class="nav-search-field" style="width: 100%;">{{ old('body') }}</textarea>
+              <div>
+                <x-field-error field="body" />
+                <textarea name="body" rows="3" required placeholder="Write your reply..." class="nav-search-field" style="width: 100%;">{{ old('body') }}</textarea>
+              </div>
               <div>
                 <button type="submit" class="action-btn btn-primary">Post Reply</button>
               </div>

@@ -22,25 +22,48 @@
         <div style="margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: 10px; background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7;">{{ session('success') }}</div>
       @endif
 
+      @if (session('error'))
+        <div style="margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: 10px; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;">{{ session('error') }}</div>
+      @endif
+
+      @if ($errors->any())
+        <div style="margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: 10px; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;">
+          <ul style="margin: 0; padding-left: 1.25rem;">
+            @foreach ($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
+
       @auth
         <section style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.75rem;">
           <h2 style="font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0 0 1rem;">Write a Competition Review</h2>
           <form action="{{ route('competitions.reviews.store') }}" method="POST" style="display: grid; gap: 0.9rem;">
             @csrf
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem;">
-              <select name="competition_id" required class="nav-search-field">
-                <option value="">-- Select Competition --</option>
-                @foreach ($competitions as $comp)
-                  <option value="{{ $comp->id }}">{{ $comp->title }}</option>
-                @endforeach
-              </select>
-              <select name="rating" required class="nav-search-field">
-                @for ($r = 5; $r >= 1; $r--)
-                  <option value="{{ $r }}">{{ $r }} ★</option>
-                @endfor
-              </select>
+              <div>
+                <x-field-error field="competition_id" />
+                <select name="competition_id" required class="nav-search-field" style="width: 100%;">
+                  <option value="">-- Select Competition --</option>
+                  @foreach ($competitions as $comp)
+                    <option value="{{ $comp->id }}" {{ (string) old('competition_id') === (string) $comp->id ? 'selected' : '' }}>{{ $comp->title }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div>
+                <x-field-error field="rating" />
+                <select name="rating" required class="nav-search-field" style="width: 100%;">
+                  @for ($r = 5; $r >= 1; $r--)
+                    <option value="{{ $r }}" {{ (string) old('rating', 5) === (string) $r ? 'selected' : '' }}>{{ $r }} ★</option>
+                  @endfor
+                </select>
+              </div>
             </div>
-            <textarea name="review_text" rows="3" required placeholder="Share your feedback..." class="nav-search-field" style="width: 100%;"></textarea>
+            <div>
+              <x-field-error field="review_text" />
+              <textarea name="review_text" rows="3" required minlength="5" maxlength="2000" placeholder="Share your feedback..." class="nav-search-field" style="width: 100%;">{{ old('review_text') }}</textarea>
+            </div>
             <div>
               <button type="submit" class="action-btn btn-primary">Post Review</button>
             </div>

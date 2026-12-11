@@ -25,11 +25,21 @@
         @if (session('error'))
           <div style="margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: 10px; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;">{{ session('error') }}</div>
         @endif
+        @if ($errors->any())
+          <div style="margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: 10px; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;">
+            <ul style="margin: 0; padding-left: 1.25rem;">
+              @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
 
         <form action="{{ route('competitions.entry_request.store') }}" method="POST" style="display: grid; gap: 1rem;">
           @csrf
           <div>
             <label style="display: block; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.35rem;">Select Competition *</label>
+            <x-field-error field="competition_id" />
             <select name="competition_id" id="entry-competition-select" required class="nav-search-field" style="width: 100%;">
               <option value="" data-category-id="" data-category-name="">-- Choose Competition --</option>
               @foreach ($competitions as $comp)
@@ -46,6 +56,7 @@
 
           <div>
             <label style="display: block; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.35rem;">Select Your Story *</label>
+            <x-field-error field="post_id" />
             <select name="post_id" id="entry-post-select" required class="nav-search-field" style="width: 100%;">
               <option value="" data-category-id="">-- Choose Your Published Story --</option>
               @foreach ($myPosts as $post)

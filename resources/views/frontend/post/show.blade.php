@@ -1054,7 +1054,11 @@
                 <!-- Comment Content -->
                 <div style="margin-bottom: 1.25rem;">
                   <label class="comment-field-label">Comment</label>
-                  <textarea name="comment" rows="5" required placeholder="Leave your comment..." class="comment-input" style="resize: vertical;"></textarea>
+                  <x-field-error field="comment" />
+                  <textarea name="comment" rows="5" required placeholder="Leave your comment..." class="comment-input" style="resize: vertical;">{{ old('comment') }}</textarea>
+                  @error('comment')
+                    <p style="color: #dc2626; font-size: 0.85rem; font-weight: 500; margin-top: 0.4rem;">{{ $message }}</p>
+                  @enderror
                 </div>
 
                 <!-- Purple Button matching Screenshot -->
@@ -1253,6 +1257,9 @@
       .then(async res => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
+          if (res.status === 422 && data.errors && window.NvFormValidation) {
+            window.NvFormValidation.applyServerErrors(form, data.errors);
+          }
           throw new Error(data.message || 'Unable to save rating.');
         }
         return data;
@@ -1345,8 +1352,13 @@
         body: formData
       })
       .then(async res => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Validation error');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 422 && data.errors && window.NvFormValidation) {
+            window.NvFormValidation.applyServerErrors(form, data.errors);
+          }
+          throw new Error(data.message || 'Validation error');
+        }
         return data;
       })
       .then(data => {

@@ -405,3 +405,4 @@
     }
   });
 </script>
+<script src="{{ asset('js/form-validation.js') }}" defer></script>

@@ -98,6 +98,32 @@
             }
         })();
     </script>
+    <style>
+        .nv-field-error {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.38rem;
+            margin-bottom: 0.35rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            line-height: 1.35;
+            color: #dc2626;
+        }
+        html.dark .nv-field-error {
+            color: #f87171;
+        }
+        .nv-field-error-icon {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            margin-top: 1px;
+            color: #ef4444;
+        }
+        .nv-input-invalid {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18) !important;
+        }
+    </style>
 </head>
 
 <body x-init="$store.sidebar.isExpanded = window.innerWidth >= 1280;
@@ -116,6 +142,7 @@ window.addEventListener('resize', checkMobile);">
 
 </body>
 
+<script src="{{ asset('js/form-validation.js') }}"></script>
 @stack('scripts')
 
 </html>

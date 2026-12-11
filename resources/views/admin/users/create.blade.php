@@ -44,6 +44,7 @@
                     <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                         Username <span class="text-red-500">*</span>
                     </label>
+                    <x-field-error field="username" />
                     <input type="text" name="username" value="{{ old('username') }}" required
                         class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                         placeholder="e.g. suja_author">
@@ -54,6 +55,7 @@
                     <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                         Email Address <span class="text-red-500">*</span>
                     </label>
+                    <x-field-error field="email" />
                     <input type="email" name="email" value="{{ old('email') }}" required
                         class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                         placeholder="user@example.com">
@@ -65,6 +67,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Phone Number
                         </label>
+                        <x-field-error field="phone" />
                         <input type="text" name="phone" value="{{ old('phone') }}" maxlength="30"
                             class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                             placeholder="+91 98765 43210">
@@ -75,6 +78,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Profile Photo
                         </label>
+                        <x-field-error field="avatar" />
                         <input type="file" name="avatar" accept="image/*"
                             class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#5b52a3]/10 file:text-[#5b52a3]">
                     </div>
@@ -86,6 +90,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Role <span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="role" />
                         <select name="role" required
                             class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                             @if (auth()->user()->role === 'admin')
@@ -102,6 +107,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Status <span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="status" />
                         <select name="status" required
                             class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                             <option value="1" {{ old('status', '1') === '1' ? 'selected' : '' }}>Active </option>
@@ -116,6 +122,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Password <span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="password" />
                         <input type="password" name="password" required minlength="6"
                             class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                             placeholder="Min 6 characters">
@@ -126,6 +133,7 @@
                         <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                             Confirm Password <span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="password_confirmation" />
                         <input type="password" name="password_confirmation" required minlength="6"
                             class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                             placeholder="Re-enter password">

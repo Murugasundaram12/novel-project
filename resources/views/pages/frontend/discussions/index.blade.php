@@ -41,14 +41,23 @@
           <h2 style="font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0 0 1rem;">Start a Discussion</h2>
           <form action="{{ route('discussions.store') }}" method="POST" style="display: grid; gap: 0.9rem;">
             @csrf
-            <input type="text" name="title" value="{{ old('title') }}" required placeholder="Discussion title..." class="nav-search-field" style="width: 100%;">
-            <select name="competition_id" class="nav-search-field">
-              <option value="">General Discussion (Optional Competition)</option>
-              @foreach ($competitions as $comp)
-                <option value="{{ $comp->id }}" @selected(old('competition_id') == $comp->id)>{{ $comp->title }}</option>
-              @endforeach
-            </select>
-            <textarea name="body" rows="3" required placeholder="Write your question or topic..." class="nav-search-field" style="width: 100%;">{{ old('body') }}</textarea>
+            <div>
+              <x-field-error field="title" />
+              <input type="text" name="title" value="{{ old('title') }}" required placeholder="Discussion title..." class="nav-search-field" style="width: 100%;">
+            </div>
+            <div>
+              <x-field-error field="competition_id" />
+              <select name="competition_id" class="nav-search-field" style="width: 100%;">
+                <option value="">General Discussion (Optional Competition)</option>
+                @foreach ($competitions as $comp)
+                  <option value="{{ $comp->id }}" @selected(old('competition_id') == $comp->id)>{{ $comp->title }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div>
+              <x-field-error field="body" />
+              <textarea name="body" rows="3" required placeholder="Write your question or topic..." class="nav-search-field" style="width: 100%;">{{ old('body') }}</textarea>
+            </div>
             <div>
               <button type="submit" class="action-btn btn-primary">Create Topic</button>
             </div>

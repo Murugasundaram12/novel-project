@@ -37,6 +37,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Parent Category<span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="parent_id" />
                         <select name="parent_id" id="parent_id" required
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                             <option value="">Select a parent category</option>
@@ -53,6 +54,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Language<span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="lang_id" />
                         <select name="lang_id" id="lang_id" required onchange="loadParentCategories(this.value)"
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                             <option value="1" {{ old('lang_id', 1) == 1 ? 'selected' : '' }}>Tamil</option>
@@ -67,6 +69,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Subcategory Name<span class="text-red-500">*</span>
                         </label>
+                        <x-field-error field="name" />
                         <input type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. Ongoing Stories, Complete Stories"
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
                     </div>
@@ -75,6 +78,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Slug
                         </label>
+                        <x-field-error field="name_slug" />
                         <input type="text" name="name_slug" value="{{ old('name_slug') }}" placeholder="ongoing-stories"
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 font-mono text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
                     </div>

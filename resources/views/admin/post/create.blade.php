@@ -55,6 +55,7 @@
                             <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                                 Title <span class="text-red-500">*</span>
                             </label>
+                            <x-field-error field="title" />
                             <input type="text" name="title" value="{{ old('title') }}" required
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                                 placeholder="Title">
@@ -65,6 +66,7 @@
                             <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                                 Slug <span class="text-xs font-normal text-gray-500 dark:text-gray-400">(If you leave it blank, it will be generated automatically.)</span>
                             </label>
+                            <x-field-error field="title_slug" />
                             <input type="text" name="title_slug" value="{{ old('title_slug') }}"
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 font-mono focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                                 placeholder="Slug">
@@ -228,20 +230,31 @@
                         </div>
 
                         <!-- Items Container -->
+                        @php
+                            $oldGalleryTitles = old('gallery_titles', ['']);
+                            $oldGalleryOrders = old('gallery_orders', [1]);
+                            $oldGalleryImgDescs = old('gallery_image_descriptions', []);
+                            $oldGalleryDescs = old('gallery_descriptions', []);
+                            if (empty($oldGalleryTitles)) {
+                                $oldGalleryTitles = [''];
+                            }
+                        @endphp
                         <div id="gallery-items-container" class="space-y-5">
-                            <!-- Gallery Item #1 -->
-                            <div class="gallery-item rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-xs" data-item-index="1">
+                            @foreach ($oldGalleryTitles as $gIdx => $gTitle)
+                            @php $gNum = $gIdx + 1; @endphp
+                            <!-- Gallery Item #{{ $gNum }} -->
+                            <div class="gallery-item rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-xs" data-item-index="{{ $gNum }}">
                                 <!-- Item Header -->
                                 <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-750 px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
                                     <button type="button" onclick="toggleGalleryCollapse(this)"
                                         class="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-gray-900 cursor-pointer">
-                                        <span class="item-number-label"># 1</span>
+                                        <span class="item-number-label"># {{ $gNum }}</span>
                                         <svg class="collapse-icon w-4 h-4 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                                         </svg>
                                     </button>
                                     <div class="flex items-center gap-3">
-                                        <input type="number" name="gallery_orders[]" value="1" min="1"
+                                        <input type="number" name="gallery_orders[]" value="{{ $oldGalleryOrders[$gIdx] ?? $gNum }}" min="1"
                                             class="w-16 h-8 text-center text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:outline-none focus:border-[#5b52a3]"
                                             title="Order">
                                         <button type="button" onclick="removeGalleryItem(this)"
@@ -261,7 +274,7 @@
                                         <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
                                             Title
                                         </label>
-                                        <input type="text" name="gallery_titles[]"
+                                        <input type="text" name="gallery_titles[]" value="{{ $gTitle }}"
                                             class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                             placeholder="Title">
                                     </div>
@@ -303,7 +316,7 @@
 
                                             <!-- Image Description -->
                                             <div class="mt-3">
-                                                <input type="text" name="gallery_image_descriptions[]"
+                                                <input type="text" name="gallery_image_descriptions[]" value="{{ $oldGalleryImgDescs[$gIdx] ?? '' }}"
                                                     class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                                     placeholder="Image Description" style="width: 100%;">
                                             </div>
@@ -326,12 +339,13 @@
                                             </div>
 
                                             <div style="width: 100%;">
-                                                <textarea id="gallery_item_editor_1" name="gallery_descriptions[]" class="gallery-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;"></textarea>
+                                                <textarea id="gallery_item_editor_{{ $gNum }}" name="gallery_descriptions[]" class="gallery-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;">{{ $oldGalleryDescs[$gIdx] ?? '' }}</textarea>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                            @endforeach
                         </div>
 
                         <!-- Centered + Add New Item Button matching reference screenshot -->
@@ -357,19 +371,30 @@
 
                         <!-- Items Container -->
                         <div id="sorted-list-items-container" class="space-y-5">
-                            <!-- Sorted List Item #1 -->
-                            <div class="sorted-list-item rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-xs" data-item-index="1">
+                        @php
+                            $oldListTitles = old('list_titles', ['']);
+                            $oldListOrders = old('list_orders', [1]);
+                            $oldListImgDescs = old('list_image_descriptions', []);
+                            $oldListContents = old('list_contents', []);
+                            if (empty($oldListTitles)) {
+                                $oldListTitles = [''];
+                            }
+                        @endphp
+                        @foreach ($oldListTitles as $lIdx => $lTitle)
+                            @php $lNum = $lIdx + 1; @endphp
+                            <!-- Sorted List Item #{{ $lNum }} -->
+                            <div class="sorted-list-item rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-xs" data-item-index="{{ $lNum }}">
                                 <!-- Item Header -->
                                 <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-750 px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
                                     <button type="button" onclick="toggleSortedListCollapse(this)"
                                         class="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-gray-900 cursor-pointer">
-                                        <span class="item-number-label"># 1</span>
+                                        <span class="item-number-label"># {{ $lNum }}</span>
                                         <svg class="collapse-icon w-4 h-4 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                                         </svg>
                                     </button>
                                     <div class="flex items-center gap-3">
-                                        <input type="number" name="list_orders[]" value="1" min="1"
+                                        <input type="number" name="list_orders[]" value="{{ $oldListOrders[$lIdx] ?? $lNum }}" min="1"
                                             class="w-16 h-8 text-center text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:outline-none focus:border-[#5b52a3]"
                                             title="Order">
                                         <button type="button" onclick="removeSortedListItem(this)"
@@ -389,7 +414,7 @@
                                         <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
                                             Title
                                         </label>
-                                        <input type="text" name="list_titles[]"
+                                        <input type="text" name="list_titles[]" value="{{ $lTitle }}"
                                             class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                             placeholder="Title">
                                     </div>
@@ -431,7 +456,7 @@
 
                                             <!-- Image Description -->
                                             <div class="mt-3">
-                                                <input type="text" name="list_image_descriptions[]"
+                                                <input type="text" name="list_image_descriptions[]" value="{{ $oldListImgDescs[$lIdx] ?? '' }}"
                                                     class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                                     placeholder="Image Description" style="width: 100%;">
                                             </div>
@@ -454,12 +479,13 @@
                                             </div>
 
                                             <div style="width: 100%;">
-                                                <textarea id="sorted_list_item_editor_1" name="list_contents[]" class="sorted-list-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;"></textarea>
+                                                <textarea id="sorted_list_item_editor_{{ $lNum }}" name="list_contents[]" class="sorted-list-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;">{{ $oldListContents[$lIdx] ?? '' }}</textarea>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                        @endforeach
                         </div>
 
                         <!-- Centered + Add New Item Button matching reference screenshot -->
@@ -1359,6 +1385,7 @@
 
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">Language</label>
+                        <x-field-error field="lang_id" />
                         <select name="lang_id" class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                             <option value="1">Tamil</option>
                             <option value="2">English</option>
@@ -1367,6 +1394,7 @@
 
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">Category <span class="text-red-500">*</span></label>
+                        <x-field-error field="category_id" />
                         <select name="category_id" id="category_id" required onchange="loadSubcategories(this.value)"
                             class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                             <option value="">Select Category</option>
@@ -1378,6 +1406,7 @@
 
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">Subcategory</label>
+                        <x-field-error field="subcategory_id" />
                         <select name="subcategory_id" id="subcategory_id"
                             class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                             <option value="">Select Subcategory</option>

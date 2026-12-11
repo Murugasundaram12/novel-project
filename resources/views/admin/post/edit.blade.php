@@ -62,6 +62,7 @@
                             <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                                 Title <span class="text-red-500">*</span>
                             </label>
+                            <x-field-error field="title" />
                             <input type="text" name="title" value="{{ old('title', $post->title) }}" required
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                                 placeholder="Title">
@@ -72,6 +73,7 @@
                             <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">
                                 Slug <span class="text-xs font-normal text-gray-500 dark:text-gray-400">(If you leave it blank, it will be generated automatically.)</span>
                             </label>
+                            <x-field-error field="title_slug" />
                             <input type="text" name="title_slug" value="{{ old('title_slug', $post->title_slug) }}"
                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 font-mono focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                                 placeholder="Slug">
@@ -256,7 +258,7 @@
                                             </svg>
                                         </button>
                                         <div class="flex items-center gap-3">
-                                            <input type="number" name="gallery_orders[]" value="{{ $gItem->item_order ?? $itemNum }}" min="1"
+                                            <input type="number" name="gallery_orders[]" value="{{ old('gallery_orders.' . $idx, $gItem->item_order ?? $itemNum) }}" min="1"
                                                 class="w-16 h-8 text-center text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:outline-none focus:border-[#5b52a3]"
                                                 title="Order">
                                             <button type="button" onclick="removeGalleryItem(this)"
@@ -276,7 +278,7 @@
                                             <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
                                                 Title
                                             </label>
-                                            <input type="text" name="gallery_titles[]" value="{{ $gItem->title }}"
+                                            <input type="text" name="gallery_titles[]" value="{{ old('gallery_titles.' . $idx, $gItem->title) }}"
                                                 class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                                 placeholder="Title">
                                         </div>
@@ -319,7 +321,7 @@
 
                                                 <!-- Image Description -->
                                                 <div class="mt-3">
-                                                    <input type="text" name="gallery_image_descriptions[]" value="{{ $gItem->image_description }}"
+                                                    <input type="text" name="gallery_image_descriptions[]" value="{{ old('gallery_image_descriptions.' . $idx, $gItem->image_description) }}"
                                                         class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-[#5b52a3] focus:ring-1 focus:ring-[#5b52a3] focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                                         placeholder="Image Description" style="width: 100%;">
                                                 </div>
@@ -342,7 +344,7 @@
                                                 </div>
 
                                                 <div style="width: 100%;">
-                                                    <textarea id="gallery_item_editor_{{ $itemNum }}" name="gallery_descriptions[]" class="gallery-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;">{{ $gItem->description }}</textarea>
+                                                    <textarea id="gallery_item_editor_{{ $itemNum }}" name="gallery_descriptions[]" class="gallery-tinymce-editor w-full rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm p-3" rows="8" style="width: 100%;">{{ old('gallery_descriptions.' . $idx, $gItem->description) }}</textarea>
                                                 </div>
                                             </div>
                                         </div>
@@ -1415,6 +1417,7 @@
 
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">Category <span class="text-red-500">*</span></label>
+                        <x-field-error field="category_id" />
                         <select name="category_id" id="category_id" required onchange="loadSubcategories(this.value)"
                             class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                             <option value="">Select Category</option>
@@ -1426,6 +1429,7 @@
 
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">Subcategory</label>
+                        <x-field-error field="subcategory_id" />
                         <select name="subcategory_id" id="subcategory_id"
                             class="h-9 w-full rounded border border-gray-300 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:outline-none">
                             <option value="">Select Subcategory</option>

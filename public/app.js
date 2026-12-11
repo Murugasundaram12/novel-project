@@ -1264,4 +1264,72 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Render all static Lucide icons on page load
   renderAllIcons();
+
+  // Footer Newsletter AJAX Submission (progressive enhancement)
+  const newsletterForm = document.getElementById('footer-newsletter-form');
+  if (newsletterForm) {
+    newsletterForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById('footer-newsletter-feedback');
+      const submitBtn = newsletterForm.querySelector('button[type="submit"]');
+      const emailInput = newsletterForm.querySelector('input[name="email"]');
+      const csrfToken = newsletterForm.querySelector('input[name="_token"]')?.value || '';
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await fetch(newsletterForm.action, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+          },
+          body: JSON.stringify({ email: emailInput ? emailInput.value : '' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (window.NvFormValidation) window.NvFormValidation.clearFormErrors(newsletterForm);
+        if (feedback) {
+          if (res.ok) {
+            feedback.innerHTML = `<span style="color: #6ee7b7;">${data.message || 'Thank you for subscribing!'}</span>`;
+            if (emailInput) emailInput.value = '';
+          } else if (res.status === 409) {
+            feedback.innerHTML = `<span style="color: #93c5fd;">${data.message || 'This email is already subscribed.'}</span>`;
+          } else {
+            if (data.errors && window.NvFormValidation) {
+              window.NvFormValidation.applyServerErrors(newsletterForm, data.errors);
+              feedback.innerHTML = '';
+            } else {
+              const msg = (data.errors && data.errors.email && data.errors.email[0]) || data.message || 'Please enter a valid email address.';
+              feedback.innerHTML = `<span style="color: #fca5a5;">${msg}</span>`;
+            }
+          }
+        }
+      } catch (err) {
+        if (feedback) {
+          feedback.innerHTML = '<span style="color: #fca5a5;">Unable to subscribe right now. Please try again.</span>';
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  // Global Double-Submit Protection for standard POST forms
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    if (form.id === 'footer-newsletter-form' || form.hasAttribute('onsubmit')) return;
+    if ((form.method || 'get').toLowerCase() === 'get') return;
+    if (form.dataset.submitting === 'true') {
+      e.preventDefault();
+      return;
+    }
+    form.dataset.submitting = 'true';
+    const buttons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+    buttons.forEach((btn) => { btn.disabled = true; });
+    setTimeout(() => {
+      delete form.dataset.submitting;
+      buttons.forEach((btn) => { btn.disabled = false; });
+    }, 6000);
+  });
 });

@@ -23,14 +23,17 @@
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Title *</label>
+                <x-field-error field="title" />
                 <input type="text" name="title" value="{{ old('title', $page->title) }}" required class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Slug</label>
+                <x-field-error field="slug" />
                 <input type="text" name="slug" value="{{ old('slug', $page->slug) }}" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Language *</label>
+                <x-field-error field="lang_id" />
                 <select name="lang_id" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                     @foreach ($languages as $id => $lang)
                         <option value="{{ $id }}" @selected((int) old('lang_id', $page->lang_id) === $id)>{{ $lang['name'] }}</option>
@@ -47,6 +50,7 @@
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Parent Page</label>
+                <x-field-error field="parent_id" />
                 <select name="parent_id" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                     <option value="0">None (Top Level)</option>
                     @foreach ($parentPages as $parent)
@@ -79,6 +83,7 @@
 
         <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Page Content</label>
+            <x-field-error field="content" />
             <textarea id="page-editor" name="content" rows="12" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">{{ old('content', $page->content) }}</textarea>
         </div>
 
