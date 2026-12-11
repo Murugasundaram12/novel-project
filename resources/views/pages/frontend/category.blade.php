@@ -11,6 +11,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ $title }}</title>
   <meta name="description" content="{{ $category->description ?? 'Read Tamil novels online in this category.' }}">
+  @php
+    $seoCategoryUrl = isset($parentCategory) && $parentCategory
+        ? route('frontend.subcategory', [$parentCategory->name_slug, $category->name_slug])
+        : route('frontend.category', $category->name_slug);
+  @endphp
+  <x-frontend.seo-meta
+    :title="$title"
+    :description="$category->description ?? 'Read Tamil novels online in this category.'"
+    :canonical="$seoCategoryUrl"
+    type="website" />
 
   <base href="{{ asset('/') }}">
   <link rel="stylesheet" href="{{ asset('styles.css') }}">

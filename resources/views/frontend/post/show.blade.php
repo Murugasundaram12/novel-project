@@ -7,6 +7,17 @@
   <meta name="description" content="{{ Str::limit($post->summary ?? $post->title, 160) }}">
   <meta name="keywords" content="{{ $post->keywords }}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  @php
+    $seoPostImage = $post->image_default
+        ? asset($post->image_default)
+        : ($post->image_url ?: ($post->image_big ? asset($post->image_big) : asset('assets/covers/en_mogath_theeye.svg')));
+  @endphp
+  <x-frontend.seo-meta
+    :title="$title"
+    :description="$post->summary ?? $post->title"
+    :canonical="route('frontend.post.show', $post->title_slug)"
+    type="article"
+    :image="$seoPostImage" />
 
   <link rel="stylesheet" href="{{ asset('styles.css') }}">
   <script src="https://unpkg.com/lucide@latest"></script>

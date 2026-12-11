@@ -3,9 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>  3D (Papr NovelSpace) - Next-Gen 3D Reading Experience</title>
-  <meta name="description" content="Read Tamil novels, love stories, historical epics, and audiobooks online with 3D interactive reading interface and glassmorphic UI design.">
-  <meta name="keywords" content="tamil novels, tamil audiobooks, 3d reading, papr space, ponniyin selvan, tamil stories online">
+  <title>Tamil Novels Hub — Read Tamil &amp; English Novels</title>
+  <meta name="description" content="Read Tamil novels, love stories, historical epics, and competition stories online on Tamil Novels Hub.">
+  <meta name="keywords" content="tamil novels, tamil stories, tamil competitions, online reading, tamil novels hub">
+  <x-frontend.seo-meta
+    title="Tamil Novels Hub — Read Tamil & English Novels"
+    description="Read Tamil novels, love stories, historical epics, and competition stories online on Tamil Novels Hub."
+    :canonical="url('/')"
+    type="website" />
 
   <!-- Stylesheet & Google Fonts -->
   <base href="{{ asset('/') }}">

@@ -4,6 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ $title ?? 'Profile - Suja Chandran Novels' }}</title>
+  @php
+    $seoAuthorSlug = $author->slug ?: ($author->username ?: $author->id);
+    $seoAuthorDesc = $author->about_me ?: ($author->name . ' — Author profile and published stories on Tamil Novels Hub.');
+    $seoAuthorImage = !empty($author->avatar) ? asset($author->avatar) : asset('assets/covers/en_mogath_theeye.svg');
+  @endphp
+  <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags((string) $seoAuthorDesc), 160) }}">
+  <x-frontend.seo-meta
+    :title="$title ?? ($author->name . ' - Tamil Novels Hub')"
+    :description="$seoAuthorDesc"
+    :canonical="route('frontend.author.profile', $seoAuthorSlug)"
+    type="profile"
+    :image="$seoAuthorImage" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">

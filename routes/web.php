@@ -14,6 +14,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\NovelRatingController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\PostPageController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\AuthorProfileController;
@@ -360,6 +361,7 @@ Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])
     ->middleware('throttle:10,1')
     ->name('newsletter.subscribe');
 Route::get('/search', [SearchController::class, 'index'])->name('frontend.search');
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/page/{slug}', [PageController::class, 'show'])->name('frontend.page.show');
 
 // --- Dynamic Frontend Category Pages (Section 5.3) ---

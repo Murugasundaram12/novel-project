@@ -50,9 +50,29 @@
 ## 3. Verification Results
 
 - **Full PHPUnit Suite (`php artisan test`):** **209 passed (2032 assertions)**, 0 failed, 0 skipped — including `tests/Feature/GlobalFormValidationUITest.php` (3 tests, 35 assertions).
-- **Live Chrome DevTools Verification (`http://127.0.0.1:8000`):**
-  1. **`/competition-entry-request`:** Verified `novalidate`, zero native browser popup, `.nv-field-error` with red SVG icon directly above `competition_id` and `post_id`, `.nv-input-invalid` + `aria-invalid="true"`, automatic focus on first invalid field, and live error clearing on `change`. Screenshot: `C:\Users\Dreamzcoder\.gemini\antigravity\brain\923b404d-8943-4981-9f46-13d01720d823\.system_generated\steps\461\media_0.png`.
-  2. **`/contact`:** Verified `.nv-field-error` directly above `name`, `email`, and `message` on empty submit, plus email format validation message on invalid email `abc`.
-  3. **`/admin/categories/create`:** Verified `.nv-field-error` directly above `name` and submit button remains enabled (`disabled: false`) for resubmission.
-  4. **`/admin/add-post?type=article`:** Verified `.nv-field-error` directly above `title` and `category_id` without native browser popups.
-  5. **Responsive & Console:** Zero JS console errors/warnings; zero horizontal overflow at `1280×800` and `375×812`.
+- **Live Chrome DevTools Verification (`http://127.0.0.1:8000`) — Complete Coverage:**
+  1. **Initial 4 Key Pages:**
+     - `/competition-entry-request`: `novalidate`, zero native popup, `.nv-field-error` + red SVG directly above `competition_id` and `post_id`, `aria-invalid="true"`, auto-focus, live clear on `change`. Screenshot: `C:\Users\Dreamzcoder\.gemini\antigravity\brain\923b404d-8943-4981-9f46-13d01720d823\.system_generated\steps\461\media_0.png`.
+     - `/contact`: `.nv-field-error` directly above `name`, `email`, and `message`; email format message on `abc`.
+     - `/admin/categories/create`: `.nv-field-error` directly above `name`; submit button remains enabled (`disabled: false`).
+     - `/admin/add-post?type=article`: `.nv-field-error` directly above `title` and `category_id`.
+  2. **All Remaining Frontend & Auth Forms:**
+     - Homepage `#footer-newsletter-form` (`/`): Empty & invalid email `abc` show `.nv-field-error` directly above `email` (`novalidate: true`).
+     - `/competition-reviews`: Empty & short (`ab`) review show `.nv-field-error` directly above `competition_id` and `review_text`.
+     - `/discussions` & `/discussions/anti-hero-love-stories`: Empty topic `title`/`body`, empty reply `body`, and `#edit-discussion-form` (opened via its Edit toggle button: empty submit client errors + server-side `title="ab"` / `body="cd"` validation errors `"The title field must be at least 3 characters."` / `"The body field must be at least 5 characters."` + `old()` retention) all rendered `.nv-field-error` directly above each input with `0` console errors.
+  4. **Database Backup Parity & Cleanup Verification:**
+     - **Restored Discussion (`id = 1`, `anti-hero-love-stories`):** Verified against pre-test backup `novelproject_pre_phase1_fval.sql` — `id = 1`, `competition_id = null`, `user_id = 3` (`tharik@gmail.com`), `title = 'Anti-Hero Love Stories'`, `slug = 'anti-hero-love-stories'`, `body = 'asuran'`, `is_pinned = false`, `status = 'open'`, `created_at = 2026-12-08 05:11:00`, `replies_count = 0` (`discussion_replies = 0` in both backup and live DB).
+     - **Unrelated Records & Cleanup:** Live DB counts match baseline (`users = 13`, `posts = 21`, `discussions = 1`, `discussion_replies = 0`, `newsletter_subscribers = 0`, `competitions = 1`), with `0` temporary `E2E_TEST_2026_*` or `fval_browser_2026*` records remaining.
+     - `/my-profile/edit`: Empty `name` and invalid `facebook_url` (`not-a-url`) show `.nv-field-error` directly above `name` and `facebook_url`.
+     - `/post/mazhaith-thuliyil-malarntha-nesam` (`#comment-form`): Empty `comment` shows `.nv-field-error` directly above `textarea[name="comment"]`.
+     - `/admin/login` & `/signup` (isolated guest context): Empty `email`/`password` (Login) and `fname`/`lname`/`email`/`password` (Signup) show `.nv-field-error` directly above each field.
+  3. **All Remaining Admin Panel Forms & Moderation Modules:**
+     - `/admin/subcategories/create`: Empty `parent_id` and `name` show `.nv-field-error` directly above each field.
+     - `/admin/navigation`: Empty `#add-link-form` (`title`) and `#menu-limit-form` (`99` > max `50`) show `.nv-field-error` directly above each field.
+     - `/admin/pages/create`: Empty `title` shows `.nv-field-error` directly above `title`.
+     - `/admin/competitions/create`: Empty `title` and `category_id` show `.nv-field-error` directly above each field.
+     - `/admin/add-user` & `/admin/users/15/edit`: Empty `username`/`email`/`password`/`password_confirmation` (create) and empty `username` (edit) show `.nv-field-error` directly above each field.
+     - `/admin/profile`: Empty `email` shows `.nv-field-error` directly above `email`.
+     - `/admin/edit-post/22`: Empty `title` shows `.nv-field-error` directly above `title`.
+     - Moderation / Action Modules (`/admin/comments`, `/admin/pending-comments`, `/admin/rating-reviews`, `/admin/discussions`, `/admin/contact-messages`, `/admin/roles-permissions`, `/admin/competitions/entries`): All loaded HTTP `200` with `window.NvFormValidation` active and `0` JS console errors.
+  4. **Responsive & Console:** Zero JS console errors/warnings across all tested pages; zero horizontal overflow at `1280×800` and `375×812`.

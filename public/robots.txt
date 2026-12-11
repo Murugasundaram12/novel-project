@@ -1,2 +1,9 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /my-profile
+Disallow: /newsletter/
+
+Sitemap: /sitemap.xml
