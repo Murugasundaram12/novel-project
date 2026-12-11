@@ -45,7 +45,7 @@ class HomePageController extends Controller
             ->where('is_disqualified', false)
             ->where('is_winner', true)
             ->whereHas('post', fn ($q) => $q->visibleOnWebsite())
-            ->with(['competition', 'post.category', 'post.user', 'author'])
+            ->with(['competition.prizes', 'post.category', 'post.user', 'author'])
             ->orderBy('winner_rank')
             ->orderByDesc('id')
             ->take(6)

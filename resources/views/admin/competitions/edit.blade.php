@@ -41,10 +41,6 @@
                 </select>
             </div>
             <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Prize Pool</label>
-                <input type="text" name="prize_pool" value="{{ old('prize_pool', $competition->prize_pool) }}" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-            </div>
-            <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Start Date</label>
                 <x-field-error field="start_date" />
                 <input type="date" name="start_date" value="{{ old('start_date', optional($competition->start_date)->format('Y-m-d')) }}" class="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -68,6 +64,8 @@
                 <input type="file" name="cover_image" accept="image/*" class="w-full text-sm text-gray-600 dark:text-gray-300">
             </div>
         </div>
+
+        @include('admin.competitions._prizes_repeater', ['competition' => $competition])
 
         <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>

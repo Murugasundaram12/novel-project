@@ -90,8 +90,10 @@
                     @forelse ($entries as $entry)
                         @php
                             $rankedRow = $leaderboardMap->get($entry->id);
-                            $isTopThree = $rankedRow && $rankedRow->rank <= 3;
+                            $maxWinners = $entry->competition?->maxWinnerPositions() ?? 3;
+                            $isEligibleWinnerRank = $rankedRow && $rankedRow->rank <= $maxWinners;
                             $isCompFrozen = (bool) $entry->competition?->isFrozen();
+                            $prizeDisplay = $entry->is_winner ? $entry->resolvedPrizeDisplay() : null;
                         @endphp
                         <tr>
                             <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
@@ -114,7 +116,7 @@
                                 @if ($entry->is_disqualified)
                                     <span class="text-xs font-semibold text-red-600">Excluded</span>
                                 @elseif ($rankedRow)
-                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold {{ $isTopThree ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-700' }}">
+                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold {{ $isEligibleWinnerRank ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-700' }}">
                                         #{{ $rankedRow->rank }} • {{ number_format($rankedRow->final_score, 1) }}/100
                                     </span>
                                     <div class="text-[11px] text-gray-500 mt-0.5">
@@ -138,6 +140,9 @@
                                 @elseif ($entry->is_winner)
                                     <span class="ml-1 inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                                         ★ Official #{{ $entry->winner_rank ?? 1 }} {{ $entry->winner_title ?: 'Winner' }}
+                                        @if ($prizeDisplay && !empty($prizeDisplay->formatted))
+                                            ({{ $prizeDisplay->formatted }})
+                                        @endif
                                     </span>
                                 @endif
                             </td>
@@ -170,12 +175,25 @@
                                                     Remove Winner
                                                 </button>
                                             </form>
-                                        @elseif ($isTopThree)
+                                            @if ($isCompFrozen)
+                                                <form action="{{ route('admin.competitions.entries.override_prize', $entry) }}" method="POST" class="inline-flex flex-wrap items-center gap-1" onsubmit="return confirm('Override frozen winner prize? This action is audited.');">
+                                                    @csrf
+                                                    <input type="number" name="frozen_prize_position" value="{{ $entry->frozen_prize_position ?? $entry->winner_rank ?? 1 }}" min="1" required class="w-12 rounded border border-gray-300 px-1.5 py-0.5 text-xs" title="Position">
+                                                    <input type="text" name="frozen_prize_title" value="{{ $entry->frozen_prize_title ?? $entry->winner_title ?? 'Winner' }}" maxlength="120" required class="w-24 rounded border border-gray-300 px-1.5 py-0.5 text-xs" placeholder="Prize Title">
+                                                    <input type="number" step="0.01" min="0" name="frozen_prize_amount" value="{{ $entry->frozen_prize_amount ?? 0 }}" required class="w-20 rounded border border-gray-300 px-1.5 py-0.5 text-xs" placeholder="Amount">
+                                                    <input type="hidden" name="frozen_prize_currency" value="{{ $entry->frozen_prize_currency ?? ($entry->competition?->prizeCurrency() ?? 'INR') }}">
+                                                    <input type="text" name="override_reason" required minlength="5" placeholder="Override reason..." class="w-28 rounded border border-gray-300 px-1.5 py-0.5 text-xs">
+                                                    <button type="submit" class="rounded bg-indigo-600 px-2 py-1 text-xs font-semibold text-white hover:bg-indigo-700">
+                                                        Override Prize
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        @elseif ($isEligibleWinnerRank)
                                             <form action="{{ route('admin.competitions.entries.winner', $entry) }}" method="POST" class="inline-flex items-center gap-1">
                                                 @csrf
                                                 <input type="hidden" name="is_winner" value="1">
-                                                <select name="winner_rank" class="rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-white" title="Official Winner Rank (1-3)">
-                                                    @foreach ([1, 2, 3] as $rOpt)
+                                                <select name="winner_rank" class="rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-white" title="Official Winner Rank (1-{{ $maxWinners }})">
+                                                    @foreach (range(1, $maxWinners) as $rOpt)
                                                         <option value="{{ $rOpt }}" @selected($rankedRow->rank === $rOpt)>#{{ $rOpt }}</option>
                                                     @endforeach
                                                 </select>
@@ -188,8 +206,8 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500" title="Only Top 3 VCR entries can be selected as official winners">
-                                                Outside Top 3
+                                            <span class="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500" title="Only Top {{ $maxWinners }} VCR entries can be selected as official winners">
+                                                Outside Top {{ $maxWinners }}
                                             </span>
                                         @endif
                                     @endif

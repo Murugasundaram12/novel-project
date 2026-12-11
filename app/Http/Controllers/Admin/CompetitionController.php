@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Competition;
 use App\Models\CompetitionAuditLog;
 use App\Models\CompetitionEntry;
+use App\Models\CompetitionPrize;
 use App\Models\Post;
 use App\Services\HtmlSanitizerService;
 use App\Services\RankingService;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CompetitionController extends Controller
@@ -72,31 +74,69 @@ class CompetitionController extends Controller
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:4096',
         ]);
 
+        $prizes = $this->extractAndValidatePrizes($request, true);
+
         $coverPath = null;
         if ($request->hasFile('cover_image')) {
             $coverPath = $this->uploadCover($request->file('cover_image'));
         }
 
-        Competition::create([
-            'title' => trim($validated['title']),
-            'slug' => Competition::generateUniqueSlug($validated['title']),
-            'badge_text' => $validated['badge_text'] ?? null,
-            'category_id' => $validated['category_id'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'rules' => $sanitizer->sanitizeRichText($validated['rules'] ?? null),
-            'prize_pool' => $validated['prize_pool'] ?? null,
-            'cover_image' => $coverPath,
-            'start_date' => $validated['start_date'] ?? null,
-            'end_date' => $validated['end_date'] ?? null,
-            'status' => $validated['status'],
-            'created_by' => Auth::id(),
-        ]);
+        DB::transaction(function () use ($validated, $sanitizer, $coverPath, $prizes) {
+            $totalAmount = collect($prizes)->sum('amount');
+            $prizePoolValue = $requestPrizePool = $validated['prize_pool'] ?? null;
+            if (!empty($prizes)) {
+                $prizePoolValue = number_format((float) $totalAmount, 2, '.', '');
+            }
+
+            $competition = Competition::create([
+                'title' => trim($validated['title']),
+                'slug' => Competition::generateUniqueSlug($validated['title']),
+                'badge_text' => $validated['badge_text'] ?? null,
+                'category_id' => $validated['category_id'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'rules' => $sanitizer->sanitizeRichText($validated['rules'] ?? null),
+                'prize_pool' => $prizePoolValue,
+                'cover_image' => $coverPath,
+                'start_date' => $validated['start_date'] ?? null,
+                'end_date' => $validated['end_date'] ?? null,
+                'status' => $validated['status'],
+                'created_by' => Auth::id(),
+            ]);
+
+            foreach ($prizes as $pRow) {
+                $created = CompetitionPrize::create([
+                    'competition_id' => $competition->id,
+                    'position' => $pRow['position'],
+                    'title' => $pRow['title'],
+                    'amount' => $pRow['amount'],
+                    'currency' => $pRow['currency'],
+                ]);
+
+                CompetitionAuditLog::create([
+                    'competition_id' => $competition->id,
+                    'competition_entry_id' => null,
+                    'user_id' => Auth::id(),
+                    'action' => 'prize_position_added',
+                    'previous_values' => null,
+                    'new_values' => [
+                        'position' => $created->position,
+                        'title' => $created->title,
+                        'amount' => (float) $created->amount,
+                        'currency' => $created->currency,
+                    ],
+                    'reason' => 'Initial competition prize configuration.',
+                    'created_at' => now(),
+                ]);
+            }
+        });
 
         return redirect()->route('admin.competitions.index')->with('success', 'Competition created successfully.');
     }
 
     public function edit(Competition $competition): View
     {
+        $competition->load('prizes');
+
         return view('admin.competitions.edit', [
             'title' => 'Edit Competition',
             'competition' => $competition,
@@ -123,6 +163,14 @@ class CompetitionController extends Controller
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:4096',
         ]);
 
+        if ($competition->isFrozen() && ($request->has('prizes') || $request->has('prize_currency'))) {
+            throw ValidationException::withMessages([
+                'prizes' => 'Cannot modify prize configuration after competition rankings are frozen.',
+            ]);
+        }
+
+        $prizes = $request->has('prizes') ? $this->extractAndValidatePrizes($request, false) : null;
+
         $coverPath = $competition->cover_image;
         if ($request->hasFile('cover_image')) {
             $newCover = $this->uploadCover($request->file('cover_image'));
@@ -132,19 +180,116 @@ class CompetitionController extends Controller
             $coverPath = $newCover;
         }
 
-        $competition->update([
-            'title' => trim($validated['title']),
-            'slug' => Competition::generateUniqueSlug($validated['title'], $competition->id),
-            'badge_text' => $validated['badge_text'] ?? null,
-            'category_id' => $validated['category_id'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'rules' => $sanitizer->sanitizeRichText($validated['rules'] ?? null),
-            'prize_pool' => $validated['prize_pool'] ?? null,
-            'cover_image' => $coverPath,
-            'start_date' => $validated['start_date'] ?? null,
-            'end_date' => $validated['end_date'] ?? null,
-            'status' => $validated['status'],
-        ]);
+        DB::transaction(function () use ($competition, $validated, $sanitizer, $coverPath, $prizes) {
+            $lockedComp = Competition::where('id', $competition->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedComp->isFrozen() && $prizes !== null) {
+                throw ValidationException::withMessages([
+                    'prizes' => 'Cannot modify prize configuration after competition rankings are frozen.',
+                ]);
+            }
+
+            $prizePoolValue = $lockedComp->isFrozen()
+                ? $lockedComp->prize_pool
+                : ($validated['prize_pool'] ?? $lockedComp->prize_pool);
+
+            if (! $lockedComp->isFrozen() && $prizes !== null) {
+                $existingByPos = CompetitionPrize::where('competition_id', $lockedComp->id)
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('position');
+
+                $newByPos = collect($prizes)->keyBy('position');
+
+                foreach ($existingByPos as $pos => $oldPrize) {
+                    if (! $newByPos->has($pos)) {
+                        CompetitionAuditLog::create([
+                            'competition_id' => $lockedComp->id,
+                            'competition_entry_id' => null,
+                            'user_id' => Auth::id(),
+                            'action' => 'prize_position_removed',
+                            'previous_values' => [
+                                'position' => $oldPrize->position,
+                                'title' => $oldPrize->title,
+                                'amount' => (float) $oldPrize->amount,
+                                'currency' => $oldPrize->currency,
+                            ],
+                            'new_values' => null,
+                            'reason' => 'Prize position removed before freeze.',
+                            'created_at' => now(),
+                        ]);
+                        $oldPrize->delete();
+                    }
+                }
+
+                foreach ($newByPos as $pos => $pRow) {
+                    $oldPrize = $existingByPos->get($pos);
+                    if (! $oldPrize) {
+                        CompetitionPrize::create([
+                            'competition_id' => $lockedComp->id,
+                            'position' => $pRow['position'],
+                            'title' => $pRow['title'],
+                            'amount' => $pRow['amount'],
+                            'currency' => $pRow['currency'],
+                        ]);
+                        CompetitionAuditLog::create([
+                            'competition_id' => $lockedComp->id,
+                            'competition_entry_id' => null,
+                            'user_id' => Auth::id(),
+                            'action' => 'prize_position_added',
+                            'previous_values' => null,
+                            'new_values' => $pRow,
+                            'reason' => 'Prize position added before freeze.',
+                            'created_at' => now(),
+                        ]);
+                    } else {
+                        $changed = $oldPrize->title !== $pRow['title']
+                            || round((float) $oldPrize->amount, 2) !== round((float) $pRow['amount'], 2)
+                            || $oldPrize->currency !== $pRow['currency'];
+
+                        if ($changed) {
+                            $prev = [
+                                'position' => $oldPrize->position,
+                                'title' => $oldPrize->title,
+                                'amount' => (float) $oldPrize->amount,
+                                'currency' => $oldPrize->currency,
+                            ];
+                            $oldPrize->update([
+                                'title' => $pRow['title'],
+                                'amount' => $pRow['amount'],
+                                'currency' => $pRow['currency'],
+                            ]);
+                            CompetitionAuditLog::create([
+                                'competition_id' => $lockedComp->id,
+                                'competition_entry_id' => null,
+                                'user_id' => Auth::id(),
+                                'action' => 'prize_position_updated',
+                                'previous_values' => $prev,
+                                'new_values' => $pRow,
+                                'reason' => 'Prize position updated before freeze.',
+                                'created_at' => now(),
+                            ]);
+                        }
+                    }
+                }
+
+                $prizePoolValue = number_format((float) collect($prizes)->sum('amount'), 2, '.', '');
+            }
+
+            $lockedComp->update([
+                'title' => trim($validated['title']),
+                'slug' => Competition::generateUniqueSlug($validated['title'], $lockedComp->id),
+                'badge_text' => $validated['badge_text'] ?? null,
+                'category_id' => $validated['category_id'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'rules' => $sanitizer->sanitizeRichText($validated['rules'] ?? null),
+                'prize_pool' => $prizePoolValue,
+                'cover_image' => $coverPath,
+                'start_date' => $validated['start_date'] ?? null,
+                'end_date' => $validated['end_date'] ?? null,
+                'status' => $validated['status'],
+            ]);
+        });
 
         return redirect()->route('admin.competitions.index')->with('success', 'Competition updated successfully.');
     }
@@ -177,7 +322,7 @@ class CompetitionController extends Controller
         $competitionId = $request->query('competition_id');
 
         $entries = CompetitionEntry::query()
-            ->with(['competition', 'post', 'author', 'disqualifiedBy'])
+            ->with(['competition.prizes', 'post', 'author', 'disqualifiedBy'])
             ->when($status === 'winners', fn ($q) => $q->where('status', 'approved')->where('is_disqualified', false)->where('is_winner', true))
             ->when($status === 'disqualified', fn ($q) => $q->where('is_disqualified', true))
             ->when(in_array($status, ['pending', 'approved', 'rejected'], true), fn ($q) => $q->where('status', $status))
@@ -186,7 +331,7 @@ class CompetitionController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $selectedCompetition = $competitionId ? Competition::with('frozenBy')->find((int) $competitionId) : null;
+        $selectedCompetition = $competitionId ? Competition::with(['frozenBy', 'prizes'])->find((int) $competitionId) : null;
 
         $leaderboardMap = collect();
         $competitionIds = $entries->getCollection()->pluck('competition_id')->unique()->filter();
@@ -265,9 +410,10 @@ class CompetitionController extends Controller
 
     public function toggleWinner(Request $request, CompetitionEntry $entry, RankingService $rankingService): RedirectResponse
     {
+        $maxPreCheck = $entry->competition?->maxWinnerPositions() ?? 3;
         $validated = $request->validate([
             'is_winner' => 'required|boolean',
-            'winner_rank' => 'nullable|integer|in:1,2,3',
+            'winner_rank' => "nullable|integer|min:1|max:{$maxPreCheck}",
             'winner_title' => 'nullable|string|max:100',
             'override_reason' => 'nullable|string|max:1000',
         ]);
@@ -301,12 +447,29 @@ class CompetitionController extends Controller
                 return 'Competition rankings are frozen. A mandatory audit reason (at least 5 characters) is required for post-freeze winner changes.';
             }
 
+            $maxWinners = $competition->maxWinnerPositions();
+            $matchedPrize = null;
+
             if ($isWinner) {
+                if ($rank < 1 || $rank > $maxWinners) {
+                    return "Winner rank must be between 1 and {$maxWinners} for this competition.";
+                }
+
+                $prizesExist = CompetitionPrize::where('competition_id', $competition->id)->exists();
+                if ($prizesExist) {
+                    $matchedPrize = CompetitionPrize::where('competition_id', $competition->id)
+                        ->where('position', $rank)
+                        ->first();
+                    if (!$matchedPrize) {
+                        return "Rank #{$rank} is not a configured prize position in this competition.";
+                    }
+                }
+
                 $leaderboard = $rankingService->getCompetitionLeaderboard($competition);
                 $rankedRow = $leaderboard->firstWhere('entry.id', $lockedEntry->id);
 
-                if (!$rankedRow || $rankedRow->rank > 3) {
-                    return 'Only eligible Top 3 leaderboard entries can be selected as official winners.';
+                if (!$rankedRow || $rankedRow->rank > $maxWinners) {
+                    return "Only eligible Top {$maxWinners} leaderboard entries can be selected as official winners.";
                 }
 
                 $rankTaken = CompetitionEntry::query()
@@ -328,13 +491,31 @@ class CompetitionController extends Controller
                 'is_winner' => (bool) $lockedEntry->is_winner,
                 'winner_rank' => $lockedEntry->winner_rank,
                 'winner_title' => $lockedEntry->winner_title,
+                'frozen_prize_position' => $lockedEntry->frozen_prize_position,
+                'frozen_prize_title' => $lockedEntry->frozen_prize_title,
+                'frozen_prize_amount' => $lockedEntry->frozen_prize_amount,
+                'frozen_prize_currency' => $lockedEntry->frozen_prize_currency,
             ];
 
             $newValues = [
                 'is_winner' => $isWinner,
                 'winner_rank' => $rank,
-                'winner_title' => $isWinner ? ($validated['winner_title'] ?? 'Winner') : null,
+                'winner_title' => $isWinner ? ($validated['winner_title'] ?? ($matchedPrize?->title ?: 'Winner')) : null,
             ];
+
+            if ($isFrozen) {
+                if ($isWinner && $matchedPrize) {
+                    $newValues['frozen_prize_position'] = $matchedPrize->position;
+                    $newValues['frozen_prize_title'] = $matchedPrize->title;
+                    $newValues['frozen_prize_amount'] = $matchedPrize->amount;
+                    $newValues['frozen_prize_currency'] = $matchedPrize->currency;
+                } elseif (!$isWinner) {
+                    $newValues['frozen_prize_position'] = null;
+                    $newValues['frozen_prize_title'] = null;
+                    $newValues['frozen_prize_amount'] = null;
+                    $newValues['frozen_prize_currency'] = null;
+                }
+            }
 
             $lockedEntry->update($newValues);
 
@@ -359,6 +540,70 @@ class CompetitionController extends Controller
         }
 
         return back()->with('success', $isWinner ? 'Entry marked as competition winner.' : 'Winner status removed.');
+    }
+
+    public function overrideFrozenPrize(Request $request, CompetitionEntry $entry): RedirectResponse
+    {
+        $request->merge([
+            'frozen_prize_title' => trim(strip_tags((string) $request->input('frozen_prize_title'))),
+            'override_reason' => trim(strip_tags((string) $request->input('override_reason'))),
+        ]);
+
+        $validated = $request->validate([
+            'frozen_prize_position' => 'required|integer|min:1',
+            'frozen_prize_title' => 'required|string|max:120',
+            'frozen_prize_amount' => 'required|numeric|min:0|max:999999999.99',
+            'frozen_prize_currency' => 'required|string|in:INR,USD,EUR,GBP',
+            'override_reason' => 'required|string|min:5|max:1000',
+        ]);
+
+        $errorMessage = DB::transaction(function () use ($entry, $validated) {
+            $lockedEntry = CompetitionEntry::where('id', $entry->id)->lockForUpdate()->firstOrFail();
+            $competition = Competition::where('id', $lockedEntry->competition_id)->lockForUpdate()->firstOrFail();
+
+            if (! $competition->isFrozen()) {
+                return 'Prize override is only applicable to frozen competitions.';
+            }
+
+            if ($lockedEntry->status !== 'approved' || $lockedEntry->is_disqualified || ! $lockedEntry->is_winner) {
+                return 'Only approved, non-disqualified official winners can receive a frozen prize override.';
+            }
+
+            $previousValues = [
+                'frozen_prize_position' => $lockedEntry->frozen_prize_position,
+                'frozen_prize_title' => $lockedEntry->frozen_prize_title,
+                'frozen_prize_amount' => $lockedEntry->frozen_prize_amount,
+                'frozen_prize_currency' => $lockedEntry->frozen_prize_currency,
+            ];
+
+            $newValues = [
+                'frozen_prize_position' => (int) $validated['frozen_prize_position'],
+                'frozen_prize_title' => $validated['frozen_prize_title'],
+                'frozen_prize_amount' => round((float) $validated['frozen_prize_amount'], 2),
+                'frozen_prize_currency' => strtoupper($validated['frozen_prize_currency']),
+            ];
+
+            $lockedEntry->update($newValues);
+
+            CompetitionAuditLog::create([
+                'competition_id' => $competition->id,
+                'competition_entry_id' => $lockedEntry->id,
+                'user_id' => Auth::id(),
+                'action' => 'post_freeze_prize_override',
+                'previous_values' => $previousValues,
+                'new_values' => $newValues,
+                'reason' => $validated['override_reason'],
+                'created_at' => now(),
+            ]);
+
+            return null;
+        });
+
+        if ($errorMessage !== null) {
+            return back()->with('error', $errorMessage);
+        }
+
+        return back()->with('success', 'Frozen winner prize updated and recorded in audit log.');
     }
 
     public function disqualifyEntry(Request $request, CompetitionEntry $entry): RedirectResponse
@@ -466,16 +711,43 @@ class CompetitionController extends Controller
                 return 'Competition rankings are already frozen.';
             }
 
+            $prizesByPos = CompetitionPrize::where('competition_id', $lockedCompetition->id)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('position');
+
             $leaderboard = $rankingService->getCompetitionLeaderboard($lockedCompetition);
+            $prizeSnapshots = [];
 
             foreach ($leaderboard as $row) {
-                CompetitionEntry::where('id', $row->entry->id)->update([
+                $updateData = [
                     'frozen_rank' => $row->rank,
                     'frozen_score' => $row->final_score,
                     'frozen_views' => $row->raw_views,
                     'frozen_comments' => $row->raw_comments,
                     'frozen_reactions' => $row->raw_reactions,
-                ]);
+                ];
+
+                $entryModel = $row->entry;
+                if ($entryModel->is_winner && !$entryModel->is_disqualified && $entryModel->status === 'approved') {
+                    $matchedPrize = $prizesByPos->get((int) $entryModel->winner_rank);
+                    if ($matchedPrize) {
+                        $updateData['frozen_prize_position'] = $matchedPrize->position;
+                        $updateData['frozen_prize_title'] = $matchedPrize->title;
+                        $updateData['frozen_prize_amount'] = $matchedPrize->amount;
+                        $updateData['frozen_prize_currency'] = $matchedPrize->currency;
+
+                        $prizeSnapshots[] = [
+                            'entry_id' => $entryModel->id,
+                            'position' => $matchedPrize->position,
+                            'title' => $matchedPrize->title,
+                            'amount' => (float) $matchedPrize->amount,
+                            'currency' => $matchedPrize->currency,
+                        ];
+                    }
+                }
+
+                CompetitionEntry::where('id', $entryModel->id)->update($updateData);
             }
 
             $previousStatus = $lockedCompetition->status;
@@ -499,6 +771,7 @@ class CompetitionController extends Controller
                     'status' => $newStatus,
                     'frozen_at' => $lockedCompetition->frozen_at->toIso8601String(),
                     'ranked_entries' => $leaderboard->count(),
+                    'prize_snapshots' => $prizeSnapshots,
                 ],
                 'reason' => $reason !== '' ? $reason : 'Official competition rankings frozen.',
                 'created_at' => now(),
@@ -512,6 +785,66 @@ class CompetitionController extends Controller
         }
 
         return back()->with('success', 'Competition rankings have been officially frozen.');
+    }
+
+    protected function extractAndValidatePrizes(Request $request, bool $defaultIfMissing = false): array
+    {
+        if (! $request->has('prizes')) {
+            if (! $defaultIfMissing) {
+                return [];
+            }
+
+            $currency = strtoupper((string) $request->input('prize_currency', 'INR'));
+            if (! in_array($currency, ['INR', 'USD', 'EUR', 'GBP'], true)) {
+                $currency = 'INR';
+            }
+
+            return [
+                ['position' => 1, 'title' => '1st Prize', 'amount' => 0.00, 'currency' => $currency],
+                ['position' => 2, 'title' => '2nd Prize', 'amount' => 0.00, 'currency' => $currency],
+                ['position' => 3, 'title' => '3rd Prize', 'amount' => 0.00, 'currency' => $currency],
+            ];
+        }
+
+        $validated = $request->validate([
+            'prize_currency' => 'nullable|string|in:INR,USD,EUR,GBP',
+            'prizes' => 'required|array|min:1',
+            'prizes.*.position' => 'required|integer|min:1',
+            'prizes.*.title' => 'required|string|max:120',
+            'prizes.*.amount' => 'required|numeric|min:0|max:999999999.99',
+        ]);
+
+        $currency = strtoupper((string) ($validated['prize_currency'] ?? 'INR'));
+        $seenPositions = [];
+        $normalized = [];
+
+        foreach ($validated['prizes'] as $idx => $row) {
+            $pos = (int) $row['position'];
+            if (isset($seenPositions[$pos])) {
+                throw ValidationException::withMessages([
+                    "prizes.{$idx}.position" => "Duplicate prize position #{$pos} is not allowed.",
+                ]);
+            }
+            $seenPositions[$pos] = true;
+
+            $title = trim(strip_tags((string) $row['title']));
+            if ($title === '') {
+                throw ValidationException::withMessages([
+                    "prizes.{$idx}.title" => 'Prize title is required.',
+                ]);
+            }
+
+            $normalized[] = [
+                'position' => $pos,
+                'title' => $title,
+                'amount' => round((float) $row['amount'], 2),
+                'currency' => $currency,
+            ];
+        }
+
+        usort($normalized, fn ($a, $b) => $a['position'] <=> $b['position']);
+
+        return $normalized;
     }
 
     protected function uploadCover($file): string

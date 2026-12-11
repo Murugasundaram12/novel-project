@@ -99,6 +99,58 @@ class Competition extends Model
             ->orderByDesc('created_at');
     }
 
+    public function prizes(): HasMany
+    {
+        return $this->hasMany(CompetitionPrize::class, 'competition_id')
+            ->orderBy('position');
+    }
+
+    public function maxWinnerPositions(): int
+    {
+        $configured = $this->relationLoaded('prizes')
+            ? $this->prizes->count()
+            : $this->prizes()->count();
+
+        return $configured > 0 ? $configured : 3;
+    }
+
+    public function computedTotalPrizePool(): float
+    {
+        $sum = $this->relationLoaded('prizes')
+            ? $this->prizes->sum('amount')
+            : $this->prizes()->sum('amount');
+
+        return round((float) $sum, 2);
+    }
+
+    public function prizeCurrency(): string
+    {
+        $first = $this->relationLoaded('prizes')
+            ? $this->prizes->first()
+            : $this->prizes()->first();
+
+        return strtoupper((string) ($first?->currency ?: 'INR'));
+    }
+
+    public function formattedPrizePool(): string
+    {
+        $hasStructured = $this->relationLoaded('prizes')
+            ? $this->prizes->isNotEmpty()
+            : $this->prizes()->exists();
+
+        if ($hasStructured) {
+            return CompetitionPrize::formatCurrencyAmount($this->computedTotalPrizePool(), $this->prizeCurrency());
+        }
+
+        if ($this->prize_pool !== null && $this->prize_pool !== '') {
+            return is_numeric($this->prize_pool)
+                ? CompetitionPrize::formatCurrencyAmount((float) $this->prize_pool, 'INR')
+                : (string) $this->prize_pool;
+        }
+
+        return 'TBA';
+    }
+
     public function daysLeftLabel(): string
     {
         if (!$this->end_date) {

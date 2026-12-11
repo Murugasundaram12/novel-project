@@ -21,8 +21,16 @@
       @if ($winners->count() > 0)
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.2rem;">
           @foreach ($winners as $winner)
+            @php $wPrize = $winner->resolvedPrizeDisplay(); @endphp
             <article style="background: var(--bg-card); border: 1px solid rgba(245,158,11,0.35); border-radius: 16px; padding: 1.35rem; display: flex; flex-direction: column; gap: 0.5rem;">
-              <div style="font-size: 0.8rem; font-weight: 800; color: #fbbf24;">★ #{{ $winner->winner_rank ?? 1 }} {{ $winner->winner_title ?: 'Winner' }}</div>
+              <div style="font-size: 0.8rem; font-weight: 800; color: #fbbf24; display: flex; justify-content: space-between; gap: 0.5rem;">
+                <span>★ #{{ $wPrize->position ?? $winner->winner_rank ?? 1 }} {{ $wPrize->title ?: 'Winner' }}</span>
+                @if (!empty($wPrize->formatted))
+                  <span style="color: #6ee7b7;">{{ $wPrize->formatted }}</span>
+                @elseif (!empty($wPrize->legacy_pool) && $wPrize->legacy_pool !== 'TBA')
+                  <span style="color: #6ee7b7;">{{ $wPrize->legacy_pool }}</span>
+                @endif
+              </div>
               <div style="font-size: 0.78rem; color: var(--primary-light);">{{ $winner->competition?->title }}</div>
               @if ($winner->post)
                 <h2 style="font-size: 1.1rem; font-weight: 700; margin: 0.2rem 0;">

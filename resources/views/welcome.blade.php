@@ -176,14 +176,17 @@
               @php
                 $wPost = $wEntry->post;
                 $wAuthor = $wPost?->user ?? $wEntry->author;
+                $wPrize = $wEntry->resolvedPrizeDisplay();
               @endphp
               <div class="ref-winner-card">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
                   <span style="padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(251,191,36,0.2); color: #fbbf24; font-size: 0.75rem; font-weight: 800;">
-                    Rank #{{ $wEntry->winner_rank ?? 1 }}
+                    Rank #{{ $wPrize->position ?? $wEntry->winner_rank ?? 1 }}{{ !empty($wPrize->title) ? ' • ' . $wPrize->title : '' }}
                   </span>
-                  @if($wEntry->competition?->prize_pool)
-                    <span style="font-size: 0.76rem; color: #6ee7b7; font-weight: 700;">{{ $wEntry->competition->prize_pool }}</span>
+                  @if(!empty($wPrize->formatted))
+                    <span style="font-size: 0.76rem; color: #6ee7b7; font-weight: 700;">{{ $wPrize->formatted }}</span>
+                  @elseif(!empty($wPrize->legacy_pool) && $wPrize->legacy_pool !== 'TBA')
+                    <span style="font-size: 0.76rem; color: #6ee7b7; font-weight: 700;">{{ $wPrize->legacy_pool }}</span>
                   @endif
                 </div>
                 @if($wPost)

@@ -199,6 +199,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/admin/competitions/entries/{entry}/approve', [AdminCompetitionController::class, 'approveEntry'])->name('admin.competitions.entries.approve');
         Route::post('/admin/competitions/entries/{entry}/reject', [AdminCompetitionController::class, 'rejectEntry'])->name('admin.competitions.entries.reject');
         Route::post('/admin/competitions/entries/{entry}/winner', [AdminCompetitionController::class, 'toggleWinner'])->name('admin.competitions.entries.winner');
+        Route::post('/admin/competitions/entries/{entry}/override-prize', [AdminCompetitionController::class, 'overrideFrozenPrize'])->name('admin.competitions.entries.override_prize');
         Route::post('/admin/competitions/entries/{entry}/disqualify', [AdminCompetitionController::class, 'disqualifyEntry'])->name('admin.competitions.entries.disqualify');
         Route::post('/admin/competitions/entries/{entry}/reinstate', [AdminCompetitionController::class, 'reinstateEntry'])->name('admin.competitions.entries.reinstate');
         Route::post('/admin/competitions/{competition}/freeze', [AdminCompetitionController::class, 'freeze'])->name('admin.competitions.freeze');

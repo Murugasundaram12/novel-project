@@ -36,7 +36,7 @@
 
         <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1.25rem; font-size: 0.88rem; color: var(--text-main);">
           <span>Status: <strong style="text-transform: capitalize;">{{ $competition->status }}</strong> ({{ $competition->daysLeftLabel() }})</span>
-          <span>Prize Pool: <strong>{{ $competition->prize_pool ?: 'TBA' }}</strong></span>
+          <span>Prize Pool: <strong>{{ $competition->formattedPrizePool() }}</strong></span>
           <span>Participants: <strong>{{ $competition->participants_count ?? 0 }}</strong></span>
           @if ($competition->start_date || $competition->end_date)
             <span>Dates: <strong>{{ optional($competition->start_date)->format('j M Y') }} – {{ optional($competition->end_date)->format('j M Y') }}</strong></span>
@@ -56,9 +56,13 @@
           <h2 style="font-size: 1.35rem; font-weight: 700; color: #fbbf24; margin-bottom: 1rem;">Winners</h2>
           <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem;">
             @foreach ($winners as $winner)
+              @php $wPrize = $winner->resolvedPrizeDisplay(); @endphp
               <div style="background: linear-gradient(135deg, rgba(245,158,11,0.14), rgba(15,23,42,0.8)); border: 1px solid rgba(245,158,11,0.4); border-radius: 16px; padding: 1.25rem;">
-                <div style="font-size: 0.8rem; font-weight: 800; color: #fbbf24; margin-bottom: 0.35rem;">
-                  ★ #{{ $winner->winner_rank ?? 1 }} {{ $winner->winner_title ?: 'Winner' }}
+                <div style="font-size: 0.8rem; font-weight: 800; color: #fbbf24; margin-bottom: 0.35rem; display: flex; justify-content: space-between; gap: 0.5rem;">
+                  <span>★ #{{ $wPrize->position ?? $winner->winner_rank ?? 1 }} {{ $wPrize->title ?: 'Winner' }}</span>
+                  @if (!empty($wPrize->formatted))
+                    <span style="color: #6ee7b7;">{{ $wPrize->formatted }}</span>
+                  @endif
                 </div>
                 @if ($winner->post)
                   <a href="{{ route('frontend.post.show', $winner->post->title_slug) }}" style="font-size: 1.05rem; font-weight: 700; color: #fff; text-decoration: none;">

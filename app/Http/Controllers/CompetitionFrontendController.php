@@ -167,7 +167,7 @@ class CompetitionFrontendController extends Controller
             ->where('is_disqualified', false)
             ->where('is_winner', true)
             ->whereHas('post', fn ($q) => $q->visibleOnWebsite())
-            ->with(['competition', 'post.category', 'author'])
+            ->with(['competition.prizes', 'post.category', 'author'])
             ->orderByDesc('competition_id')
             ->orderBy('winner_rank')
             ->paginate(20);
